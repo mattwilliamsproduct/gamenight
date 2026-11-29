@@ -3511,12 +3511,45 @@ html.porch-ledger.slice2-tv #lineup-intro {
   }
 }
 
-/* Let Now take the spare space when round history is short so Total stays by Player. */
+/* Let Now absorb spare trailing space on short-history boards while pinning its label/dash right next to the last round column. */
 @media (min-width: 761px) {
   html.porch-ledger.slice2-tv #scorecard-capture.scorecard-fit-cols.scorecard-flex-now .scorecard-col-now {
     width: auto !important;
     min-width: 0 !important;
     max-width: none !important;
+    text-align: left !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  html.porch-ledger.slice2-tv #scorecard-capture.scorecard-fit-cols.scorecard-flex-now th.scorecard-col-now .s2-now-head,
+  html.porch-ledger.slice2-tv #scorecard-capture.scorecard-fit-cols.scorecard-flex-now td.scorecard-col-now .s2-now-bid {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: var(--scorecard-round-col, 76px);
+    min-width: var(--scorecard-round-col, 76px);
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  /* Crisp ledger separator and breathing room between TOTAL and R1 (or NOW on Round 1) */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now th.scorecard-col-total,
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now td.scorecard-col-total {
+    border-right: 1px solid var(--ledger-line) !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now th.scorecard-col-total + th.scorecard-round-th,
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now td.scorecard-col-total + td.scorecard-round-td {
+    width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
+    min-width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
+    max-width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
+    padding-left: calc(var(--scorecard-round-th-pad-x, 5px) + 14px) !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now th.scorecard-col-total + th.scorecard-col-now,
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now td.scorecard-col-total + td.scorecard-col-now {
+    padding-left: 14px !important;
   }
 }
 

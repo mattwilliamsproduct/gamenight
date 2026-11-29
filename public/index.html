@@ -18878,15 +18878,20 @@ ${isDealer
     const rawCol=available/Math.max(1,visible.length+nowExtra);
     // Prefer colFloor when there is room. When the floor is wider than the wrap,
     // use the width that actually fits so older rounds stay on the card.
-    const col=handFoot
+    let col=handFoot
       ? Math.min(colMax, Math.max(rawCol < colFloor ? 24 : colFloor, rawCol))
       : Math.min(colMax, Math.max(26, rawCol>=colFloor ? rawCol : rawCol));
     // Fixed-layout tables give the remaining width to the first auto column.
-    // With a short round history, let Now take that width and cap Player near Total.
+    // With a short round history, let Now absorb trailing space on the far right
+    // (with its label/dash pinned next to the last round) and cap Player near Total.
     if(!handFoot&&nowPresent&&tablet&&leadForFit+nowForFit+visible.length*Math.floor(col)+120<wrap.clientWidth){
       const playerWidth=wide
         ? Math.min(400, Math.max(320, Math.round(wrap.clientWidth*0.28)))
         : Math.min(340, Math.max(286, Math.round(wrap.clientWidth*0.28)));
+      if(!wide && col<76){
+        const spareCol=Math.floor((wrap.clientWidth-leadForFit-nowForFit-24)/Math.max(1,visible.length));
+        col=Math.min(76, Math.max(col, spareCol));
+      }
       table.querySelectorAll('.scorecard-col-player').forEach(el=>el.style.setProperty('width',`${playerWidth}px`,'important'));
       host.classList.add('scorecard-flex-now');
     }
@@ -19337,7 +19342,7 @@ ${isDealer
       head+=`<th data-sc-round="${rIdx}" data-sc-round-label="${r.round}" class="px-2 py-3 text-center scorecard-round-th">${meld?`<span class="hf-round-label">R${r.round}</span><span class="hf-meld-hint">Meld ${meld}</span>`:`R${r.round}`}</th>`;
     });
     const nowLabel='Now';
-    if(!over) head+=`<th class="scorecard-col-now px-2 py-3 text-center">${nowLabel}</th>`;
+    if(!over) head+=`<th class="scorecard-col-now px-2 py-3 text-center"><span class="s2-now-head">${nowLabel}</span></th>`;
 
     head+=`</tr>`;
     const headAssignTimer = gnPerfStart('GN renderGame dom assign');
