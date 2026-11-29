@@ -1062,4 +1062,12 @@ test('stale score-sheet guard blocks submission across standard entry and Hand &
   assert.equal(api.isScoreEntryStateCurrent({ targetToken: hfToken }), true);
   sandbox.currentGame.updatedAt = 3000;
   assert.equal(api.isScoreEntryStateCurrent({ targetToken: hfToken }), false);
+
+  // 4. ID-less fixture matches still produce valid tokens and validate against round/roster changes
+  sandbox.currentGame = { name: 'Five Crowns', originalRoster: ['Hazel', 'Otis'], currentRound: 2, rounds: [{ round: 1 }], auditLog: [] };
+  const idlessToken = api.scoreEntryTargetToken(sandbox.currentGame, { kind: 'scores' }, null);
+  assert.ok(idlessToken);
+  assert.equal(api.isScoreEntryStateCurrent({ targetToken: idlessToken }), true);
+  sandbox.currentGame.currentRound = 3;
+  assert.equal(api.isScoreEntryStateCurrent({ targetToken: idlessToken }), false);
 });

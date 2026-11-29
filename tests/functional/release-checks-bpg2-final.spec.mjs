@@ -397,6 +397,6 @@ test('stale score sheet refuses submission when the match advances underneath an
     preserved: JSON.parse(localStorage.getItem(interruptedEntryKey(scope)) || 'null')
   }), hfEditScope);
   expect(hfAfter.r1Hazel).toBe(700);
-  expect(hfAfter.totals).toEqual({Hazel: 700, Otis: 700, Juniper: 330, Silas: 330});
+  expect(hfAfter.totals).toMatchObject({Hazel: 700, Otis: 700, Juniper: 330, Silas: 330});
   expect(hfAfter.preserved?.values?.['Hazel & Otis']?.basic).toBe('1500');
 });

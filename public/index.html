@@ -20061,15 +20061,17 @@ ${isDealer
   }
   function scoreEntryTargetToken(game, mode, editingRoundIndex){
     if(!game)return null;
-    const id=game.gameId??game.id;
-    if(id==null)return null;
+    const rawId=game.gameId??game.id;
+    const id=rawId!=null&&String(rawId)!==''?String(rawId):'';
     const rounds=Array.isArray(game.rounds)?game.rounds:[];
     const resolvedMode=mode||(game===currentGame?getScoreEntryMode():null);
     const phase=resolvedMode?.kind||'';
     const editIdx=editingRoundIndex!=null?Number(editingRoundIndex):null;
     const editRound=editIdx!=null?rounds[editIdx]:null;
     return {
-      id:String(id),
+      id,
+      gameName:String(game.name||game.game||''),
+      rosterKey:JSON.stringify(game.originalRoster||[]),
       round:Number(game.currentRound),
       phase,
       roundsLen:rounds.length,
@@ -20082,8 +20084,11 @@ ${isDealer
   function isScoreEntryStateCurrent(state){
     if(!state||!state.targetToken||!currentGame)return false;
     const expected=state.targetToken;
-    const id=currentGame.gameId??currentGame.id;
-    if(id==null||String(id)!==expected.id)return false;
+    const rawId=currentGame.gameId??currentGame.id;
+    const id=rawId!=null&&String(rawId)!==''?String(rawId):'';
+    if(id!==expected.id)return false;
+    if(String(currentGame.name||currentGame.game||'')!==expected.gameName)return false;
+    if(JSON.stringify(currentGame.originalRoster||[])!==expected.rosterKey)return false;
     const rounds=Array.isArray(currentGame.rounds)?currentGame.rounds:[];
     if(rounds.length!==expected.roundsLen)return false;
     if((Number(currentGame.updatedAt)||0)!==expected.updatedAt)return false;
