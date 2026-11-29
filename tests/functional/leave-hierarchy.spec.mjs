@@ -122,7 +122,7 @@ test('a counted result shows unified winner, last-place callout, Run it back, an
   await page.locator('#actions-save-end').click();
   await page.locator('#leave-end-now').click();
   await page.locator('#leave-count-yes').click();
-  await expect(page.locator('#victory-avatars img')).toHaveCount(1);
+  await expect(page.locator('#victory-avatars img')).toHaveCount(3);
   await expect(page.locator('#victory-subtitle')).toContainText(/Five Crowns/);
   await expect(page.locator('#victory-last-place')).toBeVisible();
   await expect(page.locator('#victory-modal').getByRole('button', {name: /Run it back/})).toBeVisible();

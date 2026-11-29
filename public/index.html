@@ -12872,14 +12872,14 @@ button.dealer-name-indicator .dealer-player-label {
     setTimeout(()=>{
       m.classList.remove('opacity-0');
       const dialog=typeof bpDecorateModal==='function'?bpDecorateModal(m):null;
-      const input=m.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])');
+      const input=id==='settings-modal'?null:m.querySelector('input[type="text"]:not([disabled]), input:not([type]):not([disabled]), textarea:not([disabled])');
       if(input && input.offsetParent!==null){
-        input.focus();
+        input.focus({preventScroll:true});
       } else if(dialog){
         dialog.focus({preventScroll:true});
       } else {
         const first=modalFocusables(m)[0];
-        if(first) first.focus();
+        if(first) first.focus({preventScroll:true});
       }
     },10);
     syncModalScrollLock();
