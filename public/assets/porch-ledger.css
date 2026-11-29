@@ -797,6 +797,13 @@ html.porch-ledger.slice2-tv #scorecard-capture tr.leader-row td.scorecard-total-
 
 html.porch-ledger.slice2-tv #scorecard-capture td.scorecard-col-player {
   box-shadow: none !important;
+  overflow: hidden !important;
+  padding-right: 0.75rem !important;
+}
+
+html.porch-ledger.slice2-tv #scorecard-capture td.scorecard-col-player .scorecard-player-name-slot {
+  min-width: 0 !important;
+  overflow: hidden !important;
 }
 
 html.porch-ledger.slice2-tv #scorecard-capture .scorecard-player-identity:not(:has(.hf-team-line)) {
@@ -5870,6 +5877,22 @@ html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-
     width: clamp(15.5rem, 23vw, 22rem) !important;
     min-width: 14rem !important;
     max-width: 23rem !important;
+  }
+
+  /* Canasta team mode: wider PLAYER cap (~320px-376px) for double/triple avatars + partner names */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture:has(.hf-team-line) .scorecard-col-player {
+    width: clamp(20rem, 31vw, 23.5rem) !important;
+    min-width: 20rem !important;
+    max-width: 24rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #scorecard-capture td.scorecard-col-player .scoreboard-player-name.hf-team-name {
+    display: block !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
   }
 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture th.scorecard-col-total,
