@@ -2182,12 +2182,37 @@
     if (clearBtn) clearBtn.disabled = !val.length;
   }
 
+  function positionQwertySheet() {
+    const sheet = document.getElementById('bp-qwerty-sheet');
+    if (!sheet || sheet.classList.contains('hidden')) return;
+    if (window.innerWidth <= 760) {
+      sheet.style.removeProperty('right');
+      sheet.style.removeProperty('width');
+      return;
+    }
+    const table = document.querySelector('.s2-home-table')?.getBoundingClientRect();
+    const start = document.querySelector('.s2-home-start')?.getBoundingClientRect();
+    if (table && table.width > 0) {
+      const gap = 14;
+      const rightEdge = start && start.width > 0 ? Math.max(16, Math.round(window.innerWidth - start.right)) : 20;
+      const avail = Math.floor(window.innerWidth - table.right - gap - rightEdge);
+      if (avail >= 340) {
+        sheet.style.right = `${rightEdge}px`;
+        sheet.style.width = `${Math.min(620, avail)}px`;
+        return;
+      }
+    }
+    sheet.style.removeProperty('right');
+    sheet.style.removeProperty('width');
+  }
+
   function openQwertySheet() {
     const home = document.getElementById('home-screen');
     if (!home || home.classList.contains('hidden')) return;
     const sheet = ensureQwertySheet();
     qwertyShiftMode = 'auto';
     sheet.classList.remove('hidden');
+    positionQwertySheet();
     syncQwertySheet();
   }
 

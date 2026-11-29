@@ -6230,8 +6230,8 @@ html.porch-ledger.slice2-tv .s2-quick-add-clear[hidden] {
   position: fixed;
   right: clamp(16px, 2.4vw, 32px);
   bottom: clamp(18px, 3vh, 36px);
-  width: min(620px, calc(100vw - 380px));
-  min-width: 460px;
+  width: min(600px, calc(100vw - 440px));
+  min-width: 340px;
   max-width: calc(100vw - 32px);
   z-index: 95;
   padding: 14px 14px 16px;
