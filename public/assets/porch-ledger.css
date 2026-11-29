@@ -6135,3 +6135,286 @@ html.porch-ledger.slice2-tv #lineup-intro .intro-dealer {
   color: #6c460c;
   letter-spacing: 0.02em;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Home Lobby Quick-Add Chips + Built-In Back Porch QWERTY Keypad
+   (Eliminates native iPadOS keyboard & Pencil Scribble collision)
+   ═══════════════════════════════════════════════════════════════════════ */
+html.porch-ledger.slice2-tv .s2-quick-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+  min-height: 38px;
+  flex: 0 0 auto;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 118, 110, 0.34);
+  background: rgba(15, 118, 110, 0.08);
+  color: var(--ledger-teal-deep, #0a5c54);
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 100ms ease, opacity 120ms ease;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-chip:hover,
+html.porch-ledger.slice2-tv .s2-quick-chip:active {
+  background: rgba(15, 118, 110, 0.17);
+  border-color: var(--bp-primary, #11786c);
+}
+
+html.porch-ledger.slice2-tv .s2-quick-chip.is-dim {
+  opacity: 0.35;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-chip-plus {
+  font-weight: 900;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+html.porch-ledger.slice2-tv .s2-add .player-suggest-wrap {
+  position: relative;
+}
+
+html.porch-ledger.slice2-tv #quick-add-player {
+  padding-right: 2.2rem !important;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-add-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(23, 45, 55, 0.10);
+  color: var(--bp-ink, #172d37);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+html.porch-ledger.slice2-tv .s2-quick-add-clear[hidden] {
+  display: none !important;
+}
+
+/* Built-in Back Porch QWERTY Keypad Sheet */
+.bp-qwerty-sheet {
+  position: fixed;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(18px, 3vh, 36px);
+  width: min(620px, calc(100vw - 380px));
+  min-width: 460px;
+  max-width: calc(100vw - 32px);
+  z-index: 95;
+  padding: 14px 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffaf1 0%, #f4ead6 100%);
+  border: 1.5px solid #d5c5ab;
+  box-shadow: 0 22px 48px rgba(6, 20, 42, 0.42), 0 4px 14px rgba(6, 20, 42, 0.2);
+  color: #172d37;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.bp-qwerty-sheet.hidden {
+  display: none !important;
+}
+
+.bp-qwerty-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bp-qwerty-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fffdf8;
+  border: 1.5px solid #0f766e;
+  display: flex;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #172d37;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bp-qwerty-preview-text.is-empty {
+  color: #7b7265;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.bp-qwerty-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.2em;
+  margin-left: 2px;
+  background: #0f766e;
+  border-radius: 1px;
+  animation: bpCaretBlink 1s steps(1) infinite;
+}
+
+.bp-qwerty-preview-text.is-empty + .bp-qwerty-caret {
+  display: none;
+}
+
+@keyframes bpCaretBlink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+
+.bp-qwerty-done {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid #cbbba0;
+  background: #efe5d3;
+  color: #172d37;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bp-qwerty-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bp-qwerty-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bp-qwerty-row-2 {
+  padding-inline: 18px;
+}
+
+.bp-qwerty-key {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 50px;
+  border-radius: 11px;
+  border: 1px solid #d4c4aa;
+  background: #fffdf9;
+  color: #172d37;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 #d4c4aa;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bp-qwerty-key:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #d4c4aa;
+  background: #f2e7d5;
+}
+
+.bp-qwerty-key-fn {
+  flex: 1.35 1 0;
+  background: #ebe1cf;
+  border-color: #c9b89c;
+  font-size: 1.05rem;
+}
+
+.bp-qwerty-key-fn.is-active {
+  background: rgba(15, 118, 110, 0.16);
+  border-color: #0f766e;
+  color: #0a5c54;
+}
+
+.bp-qwerty-key:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.bp-qwerty-clear {
+  flex: 0.95 1 0;
+}
+
+.bp-qwerty-space {
+  flex: 2.2 1 0;
+  font-size: 0.95rem;
+}
+
+.bp-qwerty-submit {
+  flex: 1.55 1 0;
+  background: #11786c;
+  border-color: #0c5e54;
+  color: #fff;
+  box-shadow: 0 2px 0 #094a42;
+  font-size: 1rem;
+}
+
+.bp-qwerty-submit:active:not(:disabled) {
+  background: #0d6359;
+}
+
+@media (max-width: 760px) {
+  .bp-qwerty-sheet {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 10px 8px 12px;
+    border-radius: 16px;
+  }
+
+  .bp-qwerty-row {
+    gap: 4px;
+  }
+
+  .bp-qwerty-row-2 {
+    padding-inline: 10px;
+  }
+
+  .bp-qwerty-key {
+    min-height: 44px;
+    font-size: 1.08rem;
+    border-radius: 9px;
+  }
+}

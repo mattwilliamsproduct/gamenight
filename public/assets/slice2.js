@@ -446,16 +446,22 @@
     const rosterHtml = seatsHtml == null
       ? benchHtml
       : `<div class="s2-roster" tabindex="0" role="region" aria-label="Seated and saved players">${seated ? `<h3 class="s2-roster-label" id="s2-seated-label">Ready to play <span class="s2-roster-count">${seated}</span></h3>` : ''}${seatsHtml}${benchHtml}</div><button type="button" class="s2-roster-more" data-s2-action="roster-more" hidden></button>`;
+    const quickChipsHtml = (bench.length && selection.canAddMore)
+      ? `<div class="s2-quick-chips" role="group" aria-label="Quick add saved players">${bench.map((player) => `<button type="button" class="s2-quick-chip" data-s2-action="quick-add-chip" data-s2-player="${escapeHtml(player)}" aria-label="Quick add ${escapeHtml(player)}"><span class="s2-quick-chip-plus" aria-hidden="true">+</span><span>${escapeHtml(player)}</span></button>`).join('')}</div>`
+      : '';
     return `<div class="s2-picker">
       ${!seated && !bench.length ? '' : rosterHtml}
       <p class="s2-sub s2-limit-note"${selection.canAddMore ? ' hidden' : ''}>${escapeHtml(selection.canAddMore ? '' : selection.note)}</p>
+      ${quickChipsHtml}
       <form class="s2-add" data-s2-action="add-form">
         <div class="player-suggest-wrap">
-          <input id="quick-add-player" type="text" placeholder="Add someone new" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Add a player"
+          <input id="quick-add-player" type="text" inputmode="none" placeholder="Add someone new" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Add a player"
             oninput="updatePlayerSuggestions('home'); window.BPGSlice2 && BPGSlice2.filterAddPicker(this.value)"
             onfocus="updatePlayerSuggestions('home')"
+            onclick="window.BPGSlice2 && BPGSlice2.openQwertySheet()"
             onblur="hidePlayerSuggestionsSoon('home')"
             onkeydown="handlePlayerSuggestKey(event,'home')">
+          <button type="button" id="s2-quick-add-clear" class="s2-quick-add-clear" data-s2-action="clear-quick-add" aria-label="Clear player name" hidden>×</button>
           <div id="home-player-suggestions" class="player-suggest-menu hidden"></div>
         </div>
         <button type="submit" class="s2-btn s2-btn-primary" ${selection.disabled ? 'disabled' : ''}>${escapeHtml(selection.label)}</button>
@@ -469,6 +475,13 @@
       const name = (row.querySelector('.s2-pick-name')?.textContent || '').toLowerCase();
       row.hidden = !!(q && !name.includes(q));
     });
+    document.querySelectorAll('.s2-quick-chip').forEach((chip) => {
+      const name = (chip.dataset.s2Player || '').toLowerCase();
+      chip.classList.toggle('is-dim', !!(q && !name.includes(q)));
+    });
+    const clearBtn = document.getElementById('s2-quick-add-clear');
+    if (clearBtn) clearBtn.hidden = !String(query || '').length;
+    syncQwertySheet();
   }
 
   function unfinishedBannerMarkup(open) {
@@ -1690,6 +1703,23 @@
       else if (typeof openLifePreserverRules === 'function') openLifePreserverRules();
     } else if (action === 'history') {
       openAuditLog();
+    } else if (action === 'quick-add-chip') {
+      const name = target.dataset.s2Player || '';
+      if (!name) return;
+      const selection = benchSelectionState(state().players.length);
+      if (!selection.canAddMore) return;
+      addPicks.delete(name);
+      if (typeof moveToLineup === 'function') moveToLineup(name);
+      else paintHome();
+      syncQwertySheet();
+    } else if (action === 'clear-quick-add') {
+      const input = document.getElementById('quick-add-player');
+      if (input) {
+        input.value = '';
+        if (typeof updatePlayerSuggestions === 'function') updatePlayerSuggestions('home');
+        filterAddPicker('');
+        try { input.focus({preventScroll: true}); } catch (_) { input.focus(); }
+      }
     } else if (action === 'roster-more') {
       const roster = target.parentElement?.querySelector('.s2-roster');
       const scroller = roster && rosterScroller(roster);
@@ -1720,6 +1750,8 @@
     const form = event.target.closest?.('[data-s2-action="add-form"]');
     if (!form) return;
     event.preventDefault();
+    const fromQwerty = !!form.dataset.fromQwerty;
+    delete form.dataset.fromQwerty;
     const typed = (form.querySelector('#quick-add-player')?.value || '').trim();
     const picks = [...addPicks];
     addPicks = new Set();
@@ -1732,6 +1764,14 @@
       addPlayerToAll();
     } else {
       paintHome();
+    }
+    if (!fromQwerty) {
+      closeQwertySheet();
+    } else {
+      qwertyShiftMode = 'auto';
+      const stillRoom = benchSelectionState(state().players.length).canAddMore;
+      if (!stillRoom) closeQwertySheet();
+      else syncQwertySheet();
     }
   }
 
@@ -1968,6 +2008,7 @@
     syncHomeChrome();
     const all = !which || which === 'all';
     try { if (all || which === 'home' || which === 'game' || which === 'records') paintNav(); } catch (error) { console.error(error); }
+    try { if (which === 'game' || which === 'records') closeQwertySheet(); } catch (error) { console.error(error); }
     try { if (all || which === 'home') paintHome(); } catch (error) { console.error(error); }
     try { if (all || which === 'game') paintBoard(); } catch (error) { console.error(error); }
     try { if (all || which === 'records') paintRecords(); } catch (error) { console.error(error); }
@@ -2012,6 +2053,149 @@
     refresh('all');
   }
 
+  let qwertyShiftMode = 'auto'; // 'auto' | 'upper' | 'lower'
+  const QWERTY_ROWS = [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm']
+  ];
+
+  function qwertyIsUpper(val) {
+    if (qwertyShiftMode === 'upper') return true;
+    if (qwertyShiftMode === 'lower') return false;
+    const s = String(val || '');
+    return s.length === 0 || /\s$/.test(s);
+  }
+
+  function ensureQwertySheet() {
+    let sheet = document.getElementById('bp-qwerty-sheet');
+    if (sheet) return sheet;
+    sheet = document.createElement('div');
+    sheet.id = 'bp-qwerty-sheet';
+    sheet.className = 'bp-qwerty-sheet hidden';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', 'Add player keypad');
+    const row1 = QWERTY_ROWS[0].map((ch) => `<button type="button" class="bp-qwerty-key" data-qwerty-char="${ch}">${ch.toUpperCase()}</button>`).join('');
+    const row2 = QWERTY_ROWS[1].map((ch) => `<button type="button" class="bp-qwerty-key" data-qwerty-char="${ch}">${ch.toUpperCase()}</button>`).join('');
+    const row3 = `<button type="button" class="bp-qwerty-key bp-qwerty-key-fn" data-qwerty-action="shift" aria-label="Shift" aria-pressed="true">⇧</button>`
+      + QWERTY_ROWS[2].map((ch) => `<button type="button" class="bp-qwerty-key" data-qwerty-char="${ch}">${ch.toUpperCase()}</button>`).join('')
+      + `<button type="button" class="bp-qwerty-key bp-qwerty-key-fn" data-qwerty-action="backspace" aria-label="Backspace">⌫</button>`;
+    sheet.innerHTML = `<div class="bp-qwerty-head">
+      <div class="bp-qwerty-preview" id="bp-qwerty-preview" aria-live="polite">
+        <span class="bp-qwerty-preview-text is-empty">Tap letters to add a player</span>
+        <span class="bp-qwerty-caret" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="bp-qwerty-done" data-qwerty-action="close">Done</button>
+    </div>
+    <div class="bp-qwerty-rows">
+      <div class="bp-qwerty-row bp-qwerty-row-1">${row1}</div>
+      <div class="bp-qwerty-row bp-qwerty-row-2">${row2}</div>
+      <div class="bp-qwerty-row bp-qwerty-row-3">${row3}</div>
+      <div class="bp-qwerty-row bp-qwerty-row-4">
+        <button type="button" class="bp-qwerty-key bp-qwerty-key-fn bp-qwerty-clear" data-qwerty-action="clear">Clear</button>
+        <button type="button" class="bp-qwerty-key bp-qwerty-space" data-qwerty-action="space">Space</button>
+        <button type="button" class="bp-qwerty-key bp-qwerty-submit" data-qwerty-action="submit" disabled>Add player</button>
+      </div>
+    </div>`;
+    sheet.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('button')) ev.preventDefault();
+    });
+    sheet.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      const input = document.getElementById('quick-add-player');
+      const ch = btn.dataset.qwertyChar;
+      const act = btn.dataset.qwertyAction;
+      if (act === 'close') {
+        closeQwertySheet();
+        return;
+      }
+      if (!input) return;
+      if (ch) {
+        const upper = qwertyIsUpper(input.value);
+        input.value += upper ? ch.toUpperCase() : ch.toLowerCase();
+        qwertyShiftMode = 'auto';
+      } else if (act === 'shift') {
+        qwertyShiftMode = qwertyIsUpper(input.value) ? 'lower' : 'upper';
+      } else if (act === 'space') {
+        if (input.value.length && !/\s$/.test(input.value)) input.value += ' ';
+        qwertyShiftMode = 'auto';
+      } else if (act === 'backspace') {
+        input.value = input.value.slice(0, -1);
+        qwertyShiftMode = 'auto';
+      } else if (act === 'clear') {
+        input.value = '';
+        qwertyShiftMode = 'auto';
+      } else if (act === 'submit') {
+        const form = input.closest('form[data-s2-action="add-form"]');
+        if (form && input.value.trim()) {
+          form.dataset.fromQwerty = '1';
+          if (typeof form.requestSubmit === 'function') form.requestSubmit();
+          else form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        }
+        return;
+      }
+      if (typeof updatePlayerSuggestions === 'function') updatePlayerSuggestions('home');
+      filterAddPicker(input.value);
+      syncQwertySheet();
+    });
+    document.body.appendChild(sheet);
+    document.addEventListener('pointerdown', (ev) => {
+      const el = document.getElementById('bp-qwerty-sheet');
+      if (!el || el.classList.contains('hidden')) return;
+      if (ev.target.closest('#bp-qwerty-sheet, .s2-add, .s2-quick-chips')) return;
+      closeQwertySheet();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeQwertySheet();
+    });
+    return sheet;
+  }
+
+  function syncQwertySheet() {
+    const sheet = document.getElementById('bp-qwerty-sheet');
+    if (!sheet || sheet.classList.contains('hidden')) return;
+    const input = document.getElementById('quick-add-player');
+    const val = input ? input.value : '';
+    const upper = qwertyIsUpper(val);
+    sheet.querySelectorAll('[data-qwerty-char]').forEach((btn) => {
+      const base = btn.dataset.qwertyChar || '';
+      btn.textContent = upper ? base.toUpperCase() : base.toLowerCase();
+    });
+    const shiftBtn = sheet.querySelector('[data-qwerty-action="shift"]');
+    if (shiftBtn) {
+      shiftBtn.classList.toggle('is-active', upper);
+      shiftBtn.setAttribute('aria-pressed', upper ? 'true' : 'false');
+    }
+    const preview = sheet.querySelector('.bp-qwerty-preview-text');
+    if (preview) {
+      const hasVal = val.length > 0;
+      preview.textContent = hasVal ? val : 'Tap letters to add a player';
+      preview.classList.toggle('is-empty', !hasVal);
+    }
+    const submitBtn = sheet.querySelector('[data-qwerty-action="submit"]');
+    if (submitBtn) {
+      const selection = benchSelectionState(state().players.length);
+      submitBtn.disabled = !val.trim() || !selection.canAddMore;
+    }
+    const clearBtn = sheet.querySelector('[data-qwerty-action="clear"]');
+    if (clearBtn) clearBtn.disabled = !val.length;
+  }
+
+  function openQwertySheet() {
+    const home = document.getElementById('home-screen');
+    if (!home || home.classList.contains('hidden')) return;
+    const sheet = ensureQwertySheet();
+    qwertyShiftMode = 'auto';
+    sheet.classList.remove('hidden');
+    syncQwertySheet();
+  }
+
+  function closeQwertySheet() {
+    const sheet = document.getElementById('bp-qwerty-sheet');
+    if (sheet) sheet.classList.add('hidden');
+  }
+
   window.BPGSlice2 = {
     refresh,
     takeAnotherParkOk,
@@ -2028,7 +2212,9 @@
     placeLifePreserverBall,
     highlightLifePreserverPocket,
     settleLifePreserverBall,
-    filterAddPicker
+    filterAddPicker,
+    openQwertySheet,
+    closeQwertySheet
   };
   if (document.readyState === 'complete') boot();
   else window.addEventListener('load', () => { boot(); });

@@ -200,3 +200,53 @@ test('the lineup marks the first dealer and Skip starts the displayed match', as
   await expect.poll(() => page.evaluate(() => getCurrentDealerName())).toBe('Hazel');
   expect(await page.evaluate(() => currentGame.originalRoster)).toEqual(SEATED);
 });
+
+test('tablet Home offers 1-tap quick-add chips and built-in QWERTY keypad with inputmode=none', async ({page}) => {
+  await page.setViewportSize({width: 1024, height: 768});
+  await seedHome(page, {seated: ['Hazel', 'Otis'], bench: ['Bea', 'Silas']});
+  const field = page.locator('#quick-add-player');
+  await expect(field).toHaveAttribute('inputmode', 'none');
+
+  // 1-tap quick-add chips list only unseated saved players.
+  const chips = page.locator('.s2-quick-chip');
+  await expect(chips).toHaveCount(2);
+  await expect(chips.nth(0)).toContainText('Bea');
+  await expect(chips.nth(1)).toContainText('Silas');
+  await page.locator('.s2-quick-chip[data-s2-player="Bea"]').click();
+  await expect(page.locator('.s2-seat-name').filter({hasText: 'Bea'})).toHaveCount(1);
+  await expect(page.locator('.s2-quick-chip[data-s2-player="Bea"]')).toHaveCount(0);
+  await expect(page.locator('#bp-qwerty-sheet')).toBeHidden();
+
+  // Tapping the input opens the built-in Back Porch QWERTY keypad without covering Tonight's table.
+  await field.click();
+  const sheet = page.locator('#bp-qwerty-sheet');
+  await expect(sheet).toBeVisible();
+  const overlap = await page.evaluate(() => {
+    const t = document.querySelector('.s2-home-table').getBoundingClientRect();
+    const k = document.getElementById('bp-qwerty-sheet').getBoundingClientRect();
+    return k.left < t.right - 2;
+  });
+  expect(overlap, 'QWERTY keypad stays clear of Tonight\'s table on iPad landscape').toBe(false);
+
+  // Auto-cap first letter + backspace + space + auto-cap after space + submit.
+  for (const ch of ['s', 'a', 'm', 'x']) {
+    await sheet.locator(`[data-qwerty-char="${ch}"]`).click();
+  }
+  await sheet.locator('[data-qwerty-action="backspace"]').click();
+  await sheet.locator('[data-qwerty-action="space"]').click();
+  for (const ch of ['j', 'o']) {
+    await sheet.locator(`[data-qwerty-char="${ch}"]`).click();
+  }
+  await expect(sheet.locator('.bp-qwerty-preview-text')).toHaveText('Sam Jo');
+  await expect(field).toHaveValue('Sam Jo');
+  await sheet.locator('[data-qwerty-action="submit"]').click();
+  await expect(page.locator('.s2-seat-name').filter({hasText: 'Sam Jo'})).toHaveCount(1);
+  await expect(field).toHaveValue('');
+
+  // Clear + Done close cleanly.
+  await sheet.locator('[data-qwerty-char="a"]').click();
+  await sheet.locator('[data-qwerty-action="clear"]').click();
+  await expect(field).toHaveValue('');
+  await sheet.locator('[data-qwerty-action="close"]').click();
+  await expect(sheet).toBeHidden();
+});
