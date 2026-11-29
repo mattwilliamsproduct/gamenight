@@ -3541,15 +3541,15 @@ html.porch-ledger.slice2-tv #lineup-intro {
 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now th.scorecard-col-total + th.scorecard-round-th,
   html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now td.scorecard-col-total + td.scorecard-round-td {
-    width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
-    min-width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
-    max-width: calc(var(--scorecard-round-col, 76px) + 14px) !important;
-    padding-left: calc(var(--scorecard-round-th-pad-x, 5px) + 14px) !important;
+    width: calc(var(--scorecard-round-col, 76px) + 6px) !important;
+    min-width: calc(var(--scorecard-round-col, 76px) + 6px) !important;
+    max-width: calc(var(--scorecard-round-col, 76px) + 6px) !important;
+    padding-left: calc(var(--scorecard-round-th-pad-x, 5px) + 6px) !important;
   }
 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now th.scorecard-col-total + th.scorecard-col-now,
   html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now td.scorecard-col-total + td.scorecard-col-now {
-    padding-left: 14px !important;
+    padding-left: 6px !important;
   }
 }
 
