@@ -3492,8 +3492,13 @@ html.porch-ledger.slice2-tv #lineup-intro {
     display: flex;
     flex-flow: row wrap;
     align-items: baseline;
-    column-gap: clamp(16px, 2vw, 32px);
+    column-gap: clamp(12px, 1.5vw, 26px);
     row-gap: 4px;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #slice2-board-bar .s2-board-title-row:has(.s2-board-context-wild) #slice2-board-line {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   html.porch-ledger.slice2-tv #slice2-board-bar .s2-board-title-row:has(.s2-board-context-wild) #slice2-board-sub {
@@ -4633,4 +4638,773 @@ html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture .hf-team-avatars.hf-team-trio .avatar-wrap + .avatar-wrap {
     margin-left: -11px;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Launch Polish Batch (PR #91)
+   1. Default-to-zero score entry (muted placeholder 0 + calm status note)
+   2. Back Porch Wheel modal (compact left header, hero table, collapsible rules)
+   3. Opaque modal panels + darker scrim + zero-scroll Reorder Players
+   4. Unified end-of-match celebration card (winners + compact last-place)
+   5. Records underline ledger tabs
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1. Default-to-Zero Score Entry (Standard Point Games Only) */
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain:not(.score-entry-bidlike) .score-entry-row.is-empty:not(.is-skipped) .score-entry-value:empty::before {
+  content: "0";
+  color: var(--ledger-muted);
+  opacity: 0.42;
+  font-weight: 700;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain:not(.score-entry-bidlike) .score-entry-row.is-empty:not(.is-skipped) .score-entry-row-status {
+  opacity: 0.14;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain:not(.score-entry-bidlike) .score-entry-row.is-empty:not(.is-skipped):is(:hover, .active) .score-entry-row-status {
+  opacity: 0.52;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain:not(.score-entry-bidlike) .score-entry-row.is-complete .score-entry-value {
+  color: var(--ledger-ink) !important;
+  font-weight: 900 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .score-entry-zero-note {
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.6rem;
+  background: var(--ledger-paper-2);
+  border: 1px solid var(--ledger-line);
+  color: var(--ledger-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .score-entry-zero-note.hidden {
+  display: none !important;
+}
+
+/* 3a. Shared 100% opaque warm cream modal panels + darker backdrop scrim */
+html.porch-ledger.slice2-tv .bp-modal-viewport-shell > :is(
+  .bp-modal-panel,
+  .surface-raised,
+  .hf-setup-card,
+  .score-entry-panel,
+  .dice-dialog
+):not(.postgame-card):not(.whammy-card) {
+  background: var(--ledger-paper) !important;
+  background-color: #fbf6ec !important;
+  opacity: 1 !important;
+}
+
+html.porch-ledger.slice2-tv .bp-modal-viewport-shell > .absolute.inset-0,
+html.porch-ledger.slice2-tv .bp-modal-backdrop {
+  background: rgba(9, 20, 36, 0.68) !important;
+}
+
+/* 2. Back Porch Wheel Modal — Compact Header, Hero Table Status, Collapsible Rules */
+html.porch-ledger.slice2-tv #life-preserver-rules-modal > .bp-modal-panel {
+  width: min(46rem, calc(100vw - 2 * var(--bp-space-4))) !important;
+  max-width: min(46rem, calc(100vw - 2 * var(--bp-space-4))) !important;
+  padding: 1.4rem 1.65rem 1.35rem !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .bp-modal-panel > div.text-center {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  text-align: left !important;
+  gap: 0.14rem;
+  padding-inline: 0 3.25rem !important;
+  margin-bottom: 0.85rem !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal #life-preserver-rules-title {
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem) !important;
+  line-height: 1.15 !important;
+  color: var(--ledger-ink) !important;
+  margin: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal #wheel-rules-kicker {
+  font-size: 0.84rem !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  font-weight: 800 !important;
+  color: var(--ledger-muted) !important;
+  margin: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .bp-modal-body {
+  padding: 0 0.15rem 0.1rem !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .life-preserver-rules-live {
+  background: #fffcf6 !important;
+  border: 1.5px solid var(--ledger-line) !important;
+  border-radius: 1rem !important;
+  padding: 0.95rem 1.1rem !important;
+  margin: 0 0 0.8rem !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-head h4 {
+  margin: 0 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.13em !important;
+  color: var(--ledger-teal-deep) !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-status-pill.is-open {
+  background: var(--ledger-teal-wash);
+  color: var(--ledger-teal-deep);
+  border: 1px solid rgba(17, 120, 108, 0.28);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-status-pill.is-locked {
+  background: var(--ledger-paper-2);
+  color: var(--ledger-muted);
+  border: 1px solid var(--ledger-line);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-target {
+  margin: 0 0 0.7rem !important;
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  line-height: 1.38 !important;
+  color: var(--ledger-ink-soft) !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.48rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--ledger-paper);
+  border: 1px solid var(--ledger-line);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-row.is-ready {
+  background: var(--ledger-teal-wash);
+  border-color: rgba(17, 120, 108, 0.42);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-who {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 9px !important;
+  object-fit: cover;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ledger-ink);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-score {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ledger-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-spin-btn {
+  min-height: 38px !important;
+  padding: 0.42rem 0.85rem !important;
+  border-radius: 0.65rem;
+  background: var(--ledger-teal-deep) !important;
+  color: #fffaf3 !important;
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 0 !important;
+  cursor: pointer;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-spin-btn:hover {
+  background: var(--ledger-teal) !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-need {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ledger-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-used {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ledger-line);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ledger-muted);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-used-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: var(--ledger-paper-2);
+  border: 1px solid var(--ledger-line);
+  color: var(--ledger-muted);
+  font-weight: 700;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-table-empty {
+  margin: 0.25rem 0 0 !important;
+  font-size: 0.92rem !important;
+  color: var(--ledger-muted) !important;
+  font-weight: 700 !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-details {
+  border: 1px solid var(--ledger-line);
+  border-radius: 0.9rem;
+  background: var(--ledger-paper-2);
+  padding: 0.1rem 1rem;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.55rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ledger-ink);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-summary::-webkit-details-marker {
+  display: none;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-summary::after {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: solid var(--ledger-teal-deep);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 140ms ease;
+  flex-shrink: 0;
+  margin-right: 0.2rem;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-details[open] > .lp-rules-summary::after {
+  transform: rotate(225deg);
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-details[open] {
+  padding-bottom: 0.85rem;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-lead {
+  text-align: left !important;
+  margin: 0.15rem 0 0.75rem !important;
+  font-size: 0.92rem !important;
+  line-height: 1.42 !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-col ul {
+  list-style: disc !important;
+  padding-left: 1.15rem !important;
+}
+
+html.porch-ledger.slice2-tv #life-preserver-rules-modal .lp-rules-col li {
+  font-size: 0.92rem !important;
+  line-height: 1.42 !important;
+  margin: 0.28rem 0 !important;
+}
+
+/* 3b. Zero-Scroll Reorder Players Modal (2–10 players on iPad landscape & desktop) */
+html.porch-ledger.slice2-tv #reorder-players-modal > .bp-modal-panel {
+  width: min(36rem, calc(100vw - 2rem)) !important;
+  max-width: min(36rem, calc(100vw - 2rem)) !important;
+  height: auto !important;
+  max-height: calc(100dvh - 1.5rem) !important;
+  padding: 1.2rem 1.35rem 1.05rem !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .bp-modal-panel > div.text-center {
+  text-align: left !important;
+  padding-right: 3rem !important;
+  margin-bottom: 0.7rem !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .bp-modal-panel > div.text-center h3 {
+  font-size: 1.6rem !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .bp-modal-panel > div.text-center p {
+  font-size: 0.86rem !important;
+  margin-top: 0.18rem !important;
+  color: var(--ledger-muted) !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal #reorder-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-right: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal #reorder-players-list > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal #reorder-players-list.reorder-list--compact {
+  gap: 0.35rem;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal #reorder-players-list.reorder-list--dense {
+  gap: 0.28rem;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.78rem;
+  background: #fffcf6;
+  border: 1.5px solid var(--ledger-line);
+  cursor: grab;
+  user-select: none;
+  min-height: 52px;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-list--compact .reorder-player-row {
+  padding: 0.24rem 0.55rem;
+  min-height: 48px;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-list--dense .reorder-player-row {
+  padding: 0.12rem 0.5rem;
+  min-height: 46px;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-drag-handle {
+  color: var(--ledger-muted);
+  opacity: 0.6;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.15rem 0.2rem;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-seat-num {
+  width: 1.35rem;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ledger-muted);
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-row-avatar {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 10px !important;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-list--dense .reorder-row-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 9px !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  color: var(--ledger-ink) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-list--dense .reorder-row-name {
+  font-size: 0.98rem !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-row-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 45px !important;
+  min-height: 45px !important;
+  width: 45px;
+  height: 45px;
+  padding: 0 !important;
+  border-radius: 0.65rem;
+  border: 1.5px solid var(--ledger-line);
+  background: var(--ledger-paper);
+  color: var(--ledger-ink);
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-list--dense .reorder-step-btn {
+  min-height: 42px !important;
+  height: 42px;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-step-btn:not(:disabled):hover,
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-step-btn:not(:disabled):active {
+  background: var(--ledger-teal-wash);
+  border-color: var(--ledger-teal);
+  color: var(--ledger-teal-deep);
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .reorder-step-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .bp-modal-panel > div:last-child {
+  margin-top: 0.85rem !important;
+  padding-top: 0.75rem !important;
+}
+
+html.porch-ledger.slice2-tv #reorder-players-modal .bp-modal-panel > div:last-child button {
+  padding-top: 0.68rem !important;
+  padding-bottom: 0.68rem !important;
+  min-height: 46px !important;
+}
+
+/* 4. Reimagined Unified End-of-Match Celebration Card */
+html.porch-ledger.slice2-tv #postgame-confetti-canvas {
+  z-index: 209 !important;
+  pointer-events: none !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-scrim {
+  z-index: 0 !important;
+  background: rgba(9, 20, 36, 0.72) !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal #postgame-confetti-canvas {
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-victory-card {
+  position: relative;
+  z-index: 2 !important;
+  width: min(34rem, calc(100vw - 2rem)) !important;
+  max-width: min(34rem, calc(100vw - 2rem)) !important;
+  height: auto !important;
+  padding: 2rem 2rem 1.7rem !important;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6eee0 100%) !important;
+  border: 2px solid #dec9a4 !important;
+  border-top: 6px solid #c9922c !important;
+  border-radius: 26px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 28px 64px -22px rgba(6, 18, 34, 0.72) !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-winner-avatars {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.95rem;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-winner-avatars.hidden {
+  display: none !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-avatar-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-winner-portrait {
+  display: inline-flex;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-avatar-cluster.is-tie .postgame-winner-portrait + .postgame-winner-portrait {
+  margin-left: -14px;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-winner-avatar {
+  width: 84px !important;
+  height: 84px !important;
+  border-radius: 22px !important;
+  border: 3px solid #fffdf8 !important;
+  box-shadow: 0 0 0 3px #c9922c, 0 12px 24px -10px rgba(92, 62, 18, 0.42) !important;
+  background: var(--ledger-paper-2);
+  object-fit: cover;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-avatar-cluster.is-tie .postgame-winner-avatar {
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 18px !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-trophy-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #e5b24c, #b7791f);
+  color: #fffaf0;
+  border: 2.5px solid #fffdf8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(102, 66, 14, 0.35);
+}
+
+html.porch-ledger.slice2-tv #victory-modal #victory-kicker {
+  margin-bottom: 0.22rem !important;
+  font-size: 0.82rem !important;
+  letter-spacing: 0.16em !important;
+  color: var(--ledger-brass) !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal #victory-names {
+  font-size: clamp(2rem, 3vw, 2.75rem) !important;
+  line-height: 1.12 !important;
+  margin-bottom: 0.45rem !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-game-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28rem 0.85rem;
+  border-radius: 999px;
+  background: var(--ledger-teal-wash);
+  color: var(--ledger-teal-deep) !important;
+  border: 1px solid rgba(17, 120, 108, 0.24);
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
+  margin-bottom: 1.1rem !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-game-meta.hidden {
+  display: none !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal #victory-records:empty {
+  display: none !important;
+  margin-bottom: 0 !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-callout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.95rem;
+  margin-bottom: 1.25rem;
+  border-radius: 14px;
+  background: var(--ledger-paper-2);
+  border: 1px solid var(--ledger-line);
+  text-align: left;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-callout.hidden {
+  display: none !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-avatars {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  border: 2px solid #fffdf8 !important;
+  object-fit: cover;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-avatar + .postgame-last-avatar {
+  margin-left: -10px;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 0.06rem;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ledger-muted);
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-who {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ledger-ink);
+  line-height: 1.2;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-last-score {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ledger-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-actions > button {
+  flex: 1 1 0;
+  min-height: 52px;
+  padding: 0.85rem 1rem !important;
+}
+
+html.porch-ledger.slice2-tv #victory-modal .postgame-actions > button.hidden {
+  display: none !important;
+}
+
+@media (max-width: 440px) {
+  html.porch-ledger.slice2-tv #victory-modal .postgame-victory-card {
+    padding: 1.5rem 1.25rem 1.35rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #victory-modal .postgame-actions {
+    flex-direction: column;
+  }
+}
+
+/* 6. Records Page Underline Ledger Tabs (flush-left, crisp hairline divider) */
+html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment {
+  display: inline-flex !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+  align-items: flex-end !important;
+  gap: 0.25rem !important;
+  padding: 0 !important;
+  margin: 0 0 1rem !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--ledger-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow-x: auto;
+}
+
+html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment .s2-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 44px !important;
+  padding: 0.6rem 1rem 0.65rem !important;
+  margin-bottom: -1.5px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ledger-muted) !important;
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  transition: color 130ms ease, border-color 130ms ease;
+}
+
+html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment .s2-btn:hover {
+  color: var(--ledger-ink) !important;
+  background: transparent !important;
+}
+
+html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment .s2-btn[aria-selected="true"],
+html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment .s2-btn.is-on {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-bottom: 3px solid var(--ledger-teal-deep) !important;
+  color: var(--ledger-teal-deep) !important;
+  box-shadow: none !important;
 }

@@ -222,8 +222,7 @@
     const maxR = getMaxRoundsForGame(game);
     const round = shownRound(game, maxR);
     if (isEight18Game(game)) {
-      const tricks = getRoundTrickCount(game);
-      bits.push(`Round ${round} of ${maxR} (${tricks} trick${tricks === 1 ? '' : 's'})`);
+      bits.push(`Round ${round} of ${maxR}`);
     } else if (game.name === 'Wizard') {
       // Round line filled below when bids are in for a short single header.
       if (!(isBidTrickGame(game) && !isMatchOver(game) && getBidTrickPhase(game) === 'scoring')) {
@@ -236,24 +235,17 @@
     } else {
       bits.push(`Round ${round}`);
     }
-    if (isBidTrickGame(game) && !isMatchOver(game)) {
-      const phase = getBidTrickPhase(game);
+    if (game.name === 'Wizard' && !isMatchOver(game) && getBidTrickPhase(game) === 'scoring') {
       const tricks = getRoundTrickCount(game);
       const table = getActivePlayers(game);
-      if (phase === 'scoring') {
-        const sum = table.reduce((total, player) => total + (parseInt(game.currentBids?.[player], 10) || 0), 0);
-        const delta = sum - tricks;
-        const trickWord = tricks === 1 ? 'trick' : 'tricks';
-        let note;
-        if (delta === 0) note = 'exact';
-        else if (delta > 0) note = `${delta} over`;
-        else note = `${Math.abs(delta)} under`;
-        if (game.name === 'Wizard') {
-          bits.push(`Round ${round} of ${maxR} · ${tricks} ${trickWord} · bids total ${sum} (${note})`);
-        } else {
-          bits.push(`${tricks} ${trickWord} · bids total ${sum} (${note})`);
-        }
-      }
+      const sum = table.reduce((total, player) => total + (parseInt(game.currentBids?.[player], 10) || 0), 0);
+      const delta = sum - tricks;
+      const trickWord = tricks === 1 ? 'trick' : 'tricks';
+      let note;
+      if (delta === 0) note = 'exact';
+      else if (delta > 0) note = `${delta} over`;
+      else note = `${Math.abs(delta)} under`;
+      bits.push(`Round ${round} of ${maxR} · ${tricks} ${trickWord} · bids total ${sum} (${note})`);
     }
     return bits.join(' · ');
   }
@@ -264,11 +256,24 @@
       const wilds = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
       const wild = wilds[(game.currentRound || 1) - 1];
       if (wild) bits.push({ text: `${wild}s\u00a0wild`, kind: 'wild' });
+    } else if (isEight18Game(game) && !isMatchOver(game)) {
+      const phase = getBidTrickPhase(game);
+      const tricks = getRoundTrickCount(game);
+      const trickWord = tricks === 1 ? 'trick' : 'tricks';
+      if (phase === 'scoring') {
+        const table = getActivePlayers(game);
+        const sum = table.reduce((total, player) => total + (parseInt(game.currentBids?.[player], 10) || 0), 0);
+        const delta = sum - tricks;
+        const deltaBit = delta === 0 ? 'exact' : (delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`);
+        bits.push({ text: `${tricks}\u00a0${trickWord}\u00a0·\u00a0${sum}\u00a0bid\u00a0(${deltaBit})`, kind: 'wild' });
+      } else {
+        bits.push({ text: `${tricks}\u00a0${trickWord}\u00a0·\u00a0Bidding`, kind: 'wild' });
+      }
     }
     const dealer = getCurrentDealerName(game);
     if (dealer) bits.push({ text: `Dealer:\u00a0${dealer}`, kind: 'dealer' });
     // Bidding context reads from across the room: who deals, and that bids are due for N tricks.
-    if (isBidTrickGame(game) && !isMatchOver(game) && getBidTrickPhase(game) === 'bidding') {
+    if (game.name === 'Wizard' && !isMatchOver(game) && getBidTrickPhase(game) === 'bidding') {
       const tricks = getRoundTrickCount(game);
       bits.push({ text: `Bidding\u00a0·\u00a0${tricks}\u00a0${tricks === 1 ? 'trick' : 'tricks'} this round`, kind: 'bidding' });
     }
@@ -908,6 +913,12 @@
     }
     parkSaveIndicator();
     parkBoardChrome();
+    const scoreNote = document.getElementById('slice2-score-note');
+    const matchKey = `${currentGame.id ?? currentGame.gameId ?? ''}|${currentGame.name || ''}|${currentGame.currentRound || 1}|${(currentGame.rounds || []).length}`;
+    if (scoreNote && scoreNote.dataset.matchKey !== matchKey) {
+      scoreNote.textContent = '';
+      scoreNote.dataset.matchKey = matchKey;
+    }
     const legend = document.getElementById('slice2-score-legend');
     if (line) {
       const full = boardLine(currentGame);

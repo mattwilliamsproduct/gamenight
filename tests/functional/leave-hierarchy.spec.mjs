@@ -101,7 +101,7 @@ test('Delete game on a scored game asks first; dismissing keeps everything', asy
   expect(await page.evaluate(() => ({live: !!currentGame, history: history.length}))).toEqual({live: false, history: 0});
 });
 
-test('a zero-round result screen offers no Run it back or Share receipt', async ({page}) => {
+test('a zero-round result screen offers Done with no Run it back or Share receipt', async ({page}) => {
   await boot(page);
   await liveGame(page, {name: 'Five Crowns', roster: FOUR, maxRounds: 11, rounds: [], totals: {Hazel: 0, Otis: 0, Juniper: 0, Rafael: 0}});
   await page.locator('#actions-btn').click();
@@ -110,20 +110,24 @@ test('a zero-round result screen offers no Run it back or Share receipt', async 
   await page.locator('#leave-count-no').click();
   await expect(page.locator('#victory-names')).toHaveText('No rounds played');
   await expect(page.locator('#victory-modal').getByRole('button', {name: /Run it back/})).toBeHidden();
-  await expect(page.locator('#victory-modal').getByRole('button', {name: /Share receipt/})).toBeHidden();
+  await expect(page.locator('#victory-modal').getByRole('button', {name: /Share receipt/})).toHaveCount(0);
+  await expect(page.locator('#victory-last-place')).toBeHidden();
   await expect(page.locator('#victory-next')).toHaveText('Done');
 });
 
-test('a counted result still offers Run it back and Share receipt', async ({page}) => {
+test('a counted result shows unified winner, last-place callout, Run it back, and Return Home without Share receipt', async ({page}) => {
   await boot(page);
   await liveGame(page, twoRounds);
   await page.locator('#actions-btn').click();
   await page.locator('#actions-save-end').click();
   await page.locator('#leave-end-now').click();
   await page.locator('#leave-count-yes').click();
+  await expect(page.locator('#victory-avatars img')).toHaveCount(1);
+  await expect(page.locator('#victory-subtitle')).toContainText(/Five Crowns/);
+  await expect(page.locator('#victory-last-place')).toBeVisible();
   await expect(page.locator('#victory-modal').getByRole('button', {name: /Run it back/})).toBeVisible();
-  await expect(page.locator('#victory-modal').getByRole('button', {name: /Share receipt/})).toBeVisible();
-  await expect(page.locator('#victory-next')).toHaveText('Next →');
+  await expect(page.locator('#victory-modal').getByRole('button', {name: /Share receipt/})).toHaveCount(0);
+  await expect(page.locator('#victory-next')).toHaveText('Return Home');
 });
 
 test('an uncounted past night shows no 1st/1st/3rd and says it is not counted; Delete game is red', async ({page}) => {

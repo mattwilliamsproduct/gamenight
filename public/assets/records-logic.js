@@ -30,7 +30,7 @@
   // Primary labels are the claim. Fun subtitles stay on a few Shame rows only.
   const SHAME_CATALOG = [
     { id: 'fc-worst-final', name: 'Worst final score · Five Crowns', subtitle: '', oldName: 'The Disaster Award' },
-    { id: 'fc-worst-round', name: 'Highest single-round score', subtitle: 'Crash and burn', oldName: 'The Crash and Burn' },
+    { id: 'fc-worst-round', name: 'Highest single-round score · Five Crowns', subtitle: 'Crash and burn', oldName: 'The Crash and Burn' },
     { id: 'e818-worst-final', name: 'Worst final score · 818', subtitle: '', oldName: 'The 818 Brick' },
     { id: 'heat-worst-final', name: 'Worst final score · Beat the Heat', subtitle: 'Meltdown', oldName: 'The Meltdown' },
     { id: 'wizard-missed', name: 'Most missed bids · Wizard', subtitle: '', oldName: 'The Overconfident' },
@@ -1406,16 +1406,19 @@
     const record = award.record;
     if (!record) return '';
     const detail = typeof award.stat === 'function' ? award.stat(record) : (record.label || '');
+    const rightScore = formatStatValue(record.value, award.name);
+    const repeatsScore = detail && record.value != null && /^\s*-?\d+(?:\.\d+)?\s*(?:points?|pts?|heat)(?:\s+in\s+one\s+round)?\s*$/i.test(String(detail));
     const sub = award.subtitle ? `<em class="s2-shame-sub">${esc(award.subtitle)}</em>` : '';
+    const detailHtml = detail && !repeatsScore ? `<p>${esc(detail)}</p>` : '';
     return `<article class="s2-shame-row">
       ${avatar(record.player || '', 'avatar-img s2-mini-avatar')}
       <div>
         <b>${esc(award.name)}</b>
         ${sub}
-        <p>${esc(detail)}</p>
+        ${detailHtml}
         <small>${esc(recordHolderText(record))}</small>
       </div>
-      <strong>${esc(formatStatValue(record.value, award.name))}</strong>
+      <strong>${esc(rightScore)}</strong>
     </article>`;
   }
 

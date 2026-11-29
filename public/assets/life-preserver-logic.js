@@ -464,28 +464,46 @@
     const packScore = packPlayer != null ? totals[packPlayer] : 0;
     const factor = volatilityFactor(game, players);
     const remaining = remainingRoundNumbers(completed, maxRounds);
-    let catchUp = 0;
+    let upcomingOpportunity = 0;
+    let totalRemainingOpportunity = 0;
     if (game.name === 'Flip 7 Vengeance') {
-      catchUp = clamp(22 * factor, 10, 40) * FLIP7_STRONG_ROUNDS;
+      const comebackUnit = clamp(22 * factor, 10, 40);
+      upcomingOpportunity = comebackUnit;
+      totalRemainingOpportunity = comebackUnit * FLIP7_STRONG_ROUNDS;
     } else if (remaining[0]) {
-      catchUp = catchUpUnitForRound(game, players, remaining[0], factor);
+      upcomingOpportunity = catchUpUnitForRound(game, players, remaining[0], factor);
+      totalRemainingOpportunity = remaining.reduce((sum, roundNumber) => (
+        sum + catchUpUnitForRound(game, players, roundNumber, factor)
+      ), 0);
     }
+    const recoveryThreshold = Number.isFinite(cfg.recoveryLoad) ? cfg.recoveryLoad : RECOVERY_LOAD_THRESHOLD;
+    const rawQualifyGap = game.name === 'Flip 7 Vengeance'
+      ? totalRemainingOpportunity
+      : Math.max(upcomingOpportunity, recoveryThreshold * totalRemainingOpportunity);
+    const qualifyGap = rawQualifyGap > 0 ? Math.ceil(rawQualifyGap - 1e-9) : 0;
     const statuses = players.map(player => {
       const offer = getLifePreserverOffer(game, player, activePlayers, opts);
       const rank = sorted.indexOf(player) + 1;
       const packGap = packGapFor(totals[player], packScore, cfg.winLow);
       const leaderGap = packGapFor(totals[player], leaderScore, cfg.winLow);
+      const resolvedLeaderGap = Number.isFinite(offer.leaderGap) ? offer.leaderGap : leaderGap;
+      const pointsNeeded = offer.eligible
+        ? 0
+        : (qualifyGap > 0 ? Math.max(0, qualifyGap - Math.round(resolvedLeaderGap)) : null);
       return {
         player,
+        score: totals[player],
         eligible: !!offer.eligible,
         reason: offer.reason || 'not-yet',
         rank: offer.rank || rank,
         packGap: Number.isFinite(offer.packGap) ? offer.packGap : packGap,
-        leaderGap: Number.isFinite(offer.leaderGap) ? offer.leaderGap : leaderGap,
+        leaderGap: resolvedLeaderGap,
+        pointsNeeded,
         label: offer.eligible ? 'ready to spin' : statusLabelForReason(offer.reason)
       };
     });
     const ready = statuses.filter(entry => entry.eligible).map(entry => entry.player);
+    const readyEntries = statuses.filter(entry => entry.eligible);
     const used = statuses.filter(entry => entry.reason === 'used').map(entry => entry.player);
     const notYet = statuses.filter(entry => !entry.eligible && entry.reason !== 'used' && entry.reason !== 'retired');
     const roundLine = game.name === 'Flip 7 Vengeance'
@@ -507,9 +525,11 @@
         packScore,
         leaderPlayer,
         leaderScore,
-        catchUp: Math.round(catchUp),
+        catchUp: qualifyGap,
+        qualifyGap,
         remainingRounds: game.name === 'Flip 7 Vengeance' ? null : remaining.length,
         ready,
+        readyEntries,
         used,
         notYet
       }

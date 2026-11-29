@@ -211,12 +211,22 @@ test('double-tap Next stays on screen order and a filled row replaces', async ({
   await page.locator('#score-entry-row-Dev').click();
   await page.locator('#score-entry-modal').getByRole('button', {name: '9', exact: true}).click();
   await expect(page.locator('#score-entry-value-Dev')).toHaveText('9');
+  // Calm non-blocking status note tells the table remaining untouched seats submit as 0.
+  await expect(page.locator('#score-entry-zero-note')).toContainText(/1 score entered .* submit as 0/i);
 
+  // Move to Cora and Skip her: Skip leaves Cora blank while Ben & Ava default to 0 on Submit.
+  await page.locator('#score-entry-row-Cora').click();
   await page.locator('#score-entry-skip-btn, #score-entry-skip-slot').first().click();
+  await expect(page.locator('#score-entry-row-Cora')).toHaveClass(/is-skipped/);
   await page.locator('#score-entry-primary-btn').click();
-  await expect(page.locator('#score-entry-error')).toContainText('Still need:');
-  const rounds = await page.evaluate(() => currentGame.rounds.length);
-  expect(rounds).toBe(2);
+  await expect(page.locator('#score-entry-modal')).toBeHidden();
+  const roundAfterDefaultZero = await page.evaluate(() => ({
+    count: currentGame.rounds.length,
+    scores: currentGame.rounds[currentGame.rounds.length - 1].scores
+  }));
+  expect(roundAfterDefaultZero.count).toBe(3);
+  expect(roundAfterDefaultZero.scores).toEqual({Dev: 9, Ben: 0, Ava: 0});
+  expect(Object.prototype.hasOwnProperty.call(roundAfterDefaultZero.scores, 'Cora')).toBe(false);
 });
 
 test('Wizard Next double-tap does not score the next player or append a digit', async ({page}) => {

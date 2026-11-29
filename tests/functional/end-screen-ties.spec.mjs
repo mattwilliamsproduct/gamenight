@@ -56,7 +56,8 @@ test('an uncounted early Five Crowns says Ended early and does not celebrate', a
   await expect(page.locator('#victory-kicker')).toHaveText('Not counted');
   await expect(page.locator('#victory-records')).toBeEmpty();
   await expect(page.locator('#victory-names')).not.toContainText('Wins');
-  await page.getByRole('button', {name: 'Next →'}).click();
+  await expect(page.locator('#victory-last-place')).toBeHidden();
+  await page.locator('#victory-next').click();
   await expect(page.locator('#loser-modal')).toBeHidden();
   await expect(page.locator('#victory-modal')).toBeHidden();
 });

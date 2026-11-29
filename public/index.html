@@ -1421,7 +1421,7 @@
       height: 100%;
       min-height: 100vh;
       pointer-events: none;
-      z-index: 2147483647;
+      z-index: 209;
       background: transparent;
     }
     .postgame-card {
@@ -10868,6 +10868,7 @@ button.dealer-name-indicator .dealer-player-label {
           </div>
         </div>
 
+        <p id="score-entry-zero-note" class="score-entry-zero-note hidden" aria-live="polite"></p>
         <p id="score-entry-error" class="inline-form-error score-entry-alert" role="alert"></p>
         <div class="bp-match-actions pt-4 border-t hairline">
           <button type="button" onclick="cancelScoreEntryModal()" class="btn-ghost font-extrabold">Cancel</button>
@@ -11265,32 +11266,31 @@ button.dealer-name-indicator .dealer-player-label {
       </div>
     </div>
 
-    <!-- Victory -->
+    <!-- Victory (Unified End-of-Match Celebration Card) -->
     <div id="victory-modal" class="hidden fixed inset-0 flex items-center justify-center z-[210] p-4 bp-modal-viewport-shell">
-      <div class="absolute inset-0 bg-black/55 backdrop-blur-md"></div>
-      <div class="surface-raised postgame-card postgame-victory-card bp-modal-panel bp-modal-panel--form p-9 relative flex flex-col items-center text-center pop-in" style="border-width:3px;">
-        <div class="postgame-hero-icon text-7xl mb-4">🌅</div>
+      <div class="absolute inset-0 bg-black/55 backdrop-blur-md postgame-scrim"></div>
+      <div class="surface-raised postgame-card postgame-victory-card bp-modal-panel bp-modal-panel--form p-9 relative flex flex-col items-center text-center pop-in">
+        <div id="victory-avatars" class="postgame-winner-avatars hidden"></div>
         <div id="victory-kicker" class="victory-kicker font-extrabold uppercase mb-3" style="color:var(--bp-coral);">Sunset champion</div>
         <h3 id="victory-names" class="font-display text-4xl sm:text-5xl mb-1 leading-tight"></h3>
-        <div id="victory-subtitle" class="text-lg font-bold mb-4 hidden" style="color:#fef08a;"></div>
+        <div id="victory-subtitle" class="postgame-game-meta hidden"></div>
         <div id="victory-records" class="w-full space-y-2 mb-5"></div>
-        <div id="victory-extra-actions" class="flex flex-col sm:flex-row gap-2 w-full mb-2">
+        <div id="victory-last-place" class="postgame-last-callout hidden"></div>
+        <div id="victory-extra-actions" class="postgame-actions">
           <button id="victory-rematch" type="button" onclick="runItBack()" class="btn-primary flex-1 py-4 text-base font-bold">Run it back</button>
-          <button onclick="shareReceipt()" class="btn-ghost flex-1 py-4 text-base font-bold">📸 Share receipt</button>
+          <button id="victory-next" type="button" onclick="closeLoserModal()" class="btn-ghost flex-1 py-4 text-base font-bold">Return Home</button>
         </div>
-        <button id="victory-next" onclick="showLoserModal()" class="btn-primary w-full py-4 text-lg">Next →</button>
       </div>
     </div>
     <div id="scorecard-receipt-stash" class="scorecard-receipt-stash" aria-hidden="true"></div>
 
-    <!-- Loser -->
+    <!-- Loser (kept hidden in DOM for backwards compatibility; unified into #victory-modal) -->
     <div id="loser-modal" class="hidden fixed inset-0 flex items-center justify-center z-[220] p-4 bp-modal-viewport-shell">
       <div class="absolute inset-0 bg-black/55 backdrop-blur-md"></div>
-      <div class="surface-raised postgame-card postgame-loser-card bp-modal-panel bp-modal-panel--form p-9 relative flex flex-col items-center text-center pop-in" style="border-width:3px;">
-        <div class="postgame-hero-icon text-7xl mb-4">🌊</div>
-        <div id="loser-kicker" class="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-2" style="color:var(--blue);">Low tide</div>
+      <div class="surface-raised postgame-card postgame-loser-card bp-modal-panel bp-modal-panel--form p-9 relative flex flex-col items-center text-center pop-in">
+        <div id="loser-kicker" class="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-2" style="color:var(--blue);">Last place</div>
         <h3 id="loser-names" class="font-display text-3xl sm:text-4xl mb-3 leading-tight"></h3>
-        <p id="loser-sub" class="text-base font-bold mb-6 italic" style="color:var(--muted);">The tide went out on this one.</p>
+        <p id="loser-sub" class="text-base font-bold mb-6 italic" style="color:var(--muted);"></p>
         <button onclick="closeLoserModal()" class="btn-primary w-full py-4 text-lg">Return Home</button>
       </div>
     </div>
@@ -12070,9 +12070,9 @@ button.dealer-name-indicator .dealer-player-label {
       osc.start(); osc.stop(ctx.currentTime + duration + 0.05);
     } catch(e){}
   }
-  function soundSubmit(){ playTone(520, 0.1, 'triangle', 0.13); setTimeout(()=>playTone(780, 0.1, 'triangle', 0.11), 55); }
+  function soundSubmit(){ /* Silenced routine submit chirp for quiet table play. */ }
   function soundRecord(){ playTone(660, 0.1, 'triangle', 0.18); setTimeout(()=>playTone(880, 0.1, 'triangle', 0.18), 85); setTimeout(()=>playTone(1100, 0.2, 'triangle', 0.18), 170); }
-  function soundLeader(){ playTone(700, 0.1, 'triangle', 0.13); setTimeout(()=>playTone(1050, 0.14, 'triangle', 0.12), 90); }
+  function soundLeader(){ /* Silenced routine leader-change chirp for quiet table play. */ }
 
 
 
@@ -12871,8 +12871,16 @@ button.dealer-name-indicator .dealer-player-label {
     m.classList.remove('hidden');
     setTimeout(()=>{
       m.classList.remove('opacity-0');
-      const first=modalFocusables(m)[0];
-      if(first) first.focus();
+      const dialog=typeof bpDecorateModal==='function'?bpDecorateModal(m):null;
+      const input=m.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])');
+      if(input && input.offsetParent!==null){
+        input.focus();
+      } else if(dialog){
+        dialog.focus({preventScroll:true});
+      } else {
+        const first=modalFocusables(m)[0];
+        if(first) first.focus();
+      }
     },10);
     syncModalScrollLock();
   }
@@ -13300,42 +13308,80 @@ button.dealer-name-indicator .dealer-player-label {
   }
   function renderLifePreserverRulesLive(live){
     if(!live)return '';
-    const lines=[];
+    const qualifyGap=Number.isFinite(live.qualifyGap)?live.qualifyGap:(Number(live.catchUp)||0);
+    const sign=live.winLow?'+':'−';
+    let statusBadge='';
+    let targetLine='';
     if(live.playerCount<4){
-      lines.push(`<strong>Status:</strong> Locked (${live.playerCount} players — need 4+ players)`);
-    } else if(live.timingOpen){
-      const qualify=live.leaderPlayer && live.catchUp>0
-        ? ` · <strong>Qualify:</strong> ~${live.catchUp}+ behind ${escapeHtml(live.leaderPlayer)} (${live.leaderScore})`
-        : (live.leaderPlayer ? ` · <strong>Leader:</strong> ${escapeHtml(live.leaderPlayer)} (${live.leaderScore})` : '');
-      lines.push(`<strong>Status:</strong> Open (${escapeHtml(live.roundLine)})${qualify}`);
+      statusBadge=`<span class="lp-status-pill is-locked">Locked</span>`;
+      targetLine=`${live.playerCount} players seated — need 4+ players to unlock.`;
+    } else if(!live.timingOpen){
+      statusBadge=`<span class="lp-status-pill is-locked">Locked</span>`;
+      targetLine=`${escapeHtml(live.roundLine)} · opens after ${live.minRounds} ${escapeHtml(live.unit)}.`;
     } else {
-      lines.push(`<strong>Status:</strong> Locked (${escapeHtml(live.roundLine)} — opens after ${live.minRounds} ${escapeHtml(live.unit)})`);
+      statusBadge=`<span class="lp-status-pill is-open">Open · ${escapeHtml(live.roundLine)}</span>`;
+      targetLine=live.leaderPlayer && qualifyGap>0
+        ? `Qualify at <strong>${qualifyGap}+ pts behind ${escapeHtml(live.leaderPlayer)}</strong> (${live.leaderScore})`
+        : (live.leaderPlayer ? `1st place: <strong>${escapeHtml(live.leaderPlayer)}</strong> (${live.leaderScore})` : '');
     }
-    if(live.ready.length){
-      lines.push(`<strong>Ready to spin:</strong> ${escapeHtml(live.ready.join(', '))}`);
-    }
+
+    const rows=[];
+    const readyList=Array.isArray(live.readyEntries)&&live.readyEntries.length
+      ? live.readyEntries
+      : (live.ready||[]).map(name=>({player:name, eligible:true}));
+    readyList.forEach(entry=>{
+      const gap=Number.isFinite(entry.leaderGap)?Math.round(entry.leaderGap):0;
+      const scoreBit=Number.isFinite(entry.score)?`${entry.score} pts`:'';
+      const gapBit=gap>0?` (${sign}${gap})`:'';
+      rows.push(`<div class="lp-table-row is-ready">
+        <div class="lp-table-who">${getAvatarImg(entry.player,'avatar-img lp-table-avatar')}<span class="lp-table-name">${escapeHtml(entry.player)}</span>${scoreBit?`<span class="lp-table-score">${escapeHtml(scoreBit)}${escapeHtml(gapBit)}</span>`:''}</div>
+        <button type="button" class="lp-table-spin-btn" onclick="closeLifePreserverRules();openLifePreserverEntry('${escapeJsString(entry.player)}')">Ready to spin</button>
+      </div>`);
+    });
+
     if(live.timingOpen && live.playerCount>=4){
-      const sign=live.winLow?'+':'−';
-      const closeEntries=live.notYet
+      const chasing=(live.notYet||[])
         .filter(entry=>entry && entry.reason!=='leading' && entry.reason!=='too-early' && entry.reason!=='too-few-players' && entry.reason!=='game-over')
         .slice()
         .sort((a,b)=>{
-          const ga=Number.isFinite(a.leaderGap)?a.leaderGap:Number.MAX_SAFE_INTEGER;
-          const gb=Number.isFinite(b.leaderGap)?b.leaderGap:Number.MAX_SAFE_INTEGER;
-          return ga-gb || String(a.player).localeCompare(String(b.player));
+          const na=Number.isFinite(a.pointsNeeded)?a.pointsNeeded:Number.MAX_SAFE_INTEGER;
+          const nb=Number.isFinite(b.pointsNeeded)?b.pointsNeeded:Number.MAX_SAFE_INTEGER;
+          if(na!==nb) return na-nb;
+          const ga=Number.isFinite(a.leaderGap)?a.leaderGap:0;
+          const gb=Number.isFinite(b.leaderGap)?b.leaderGap:0;
+          return gb-ga || String(a.player).localeCompare(String(b.player));
         });
-      if(closeEntries.length){
-        const formatted=closeEntries.map(entry=>{
-          const gap=Number.isFinite(entry.leaderGap)?Math.round(entry.leaderGap):0;
-          return gap>0 ? `${entry.player} (${sign}${gap})` : entry.player;
-        });
-        lines.push(`<strong>Still too close:</strong> ${escapeHtml(formatted.join(', '))}`);
-      }
+      chasing.forEach(entry=>{
+        const gap=Number.isFinite(entry.leaderGap)?Math.round(entry.leaderGap):0;
+        const needed=Number.isFinite(entry.pointsNeeded)?entry.pointsNeeded:Math.max(0, qualifyGap-gap);
+        const scoreBit=Number.isFinite(entry.score)?`${entry.score} pts`:'';
+        const gapBit=gap>0?` (${sign}${gap})`:'';
+        const statusText=entry.reason==='no-legal-help'
+          ? 'No legal spin room'
+          : (needed>0 ? `${needed} more to qualify` : 'Close to qualifying');
+        rows.push(`<div class="lp-table-row">
+          <div class="lp-table-who">${getAvatarImg(entry.player,'avatar-img lp-table-avatar')}<span class="lp-table-name">${escapeHtml(entry.player)}</span>${scoreBit?`<span class="lp-table-score">${escapeHtml(scoreBit)}${escapeHtml(gapBit)}</span>`:''}</div>
+          <span class="lp-table-need">${escapeHtml(statusText)}</span>
+        </div>`);
+      });
     }
-    if(live.used.length){
-      lines.push(`<strong>Already used:</strong> ${escapeHtml(live.used.join(', '))}`);
-    }
-    return `<div class="life-preserver-rules-live"><h4>On this table</h4><ul>${lines.map(line=>`<li>${line}</li>`).join('')}</ul></div>`;
+
+    const usedHtml=live.used?.length
+      ? `<div class="lp-table-used"><span>Already used</span>${live.used.map(name=>`<span class="lp-used-chip">${escapeHtml(name)}</span>`).join('')}</div>`
+      : '';
+    const emptyNote=!rows.length && live.timingOpen && live.playerCount>=4
+      ? `<p class="lp-table-empty">Everyone else has already spun or is in 1st place.</p>`
+      : '';
+
+    return `<div class="life-preserver-rules-live">
+      <div class="lp-table-head">
+        <h4>On this table</h4>
+        ${statusBadge}
+      </div>
+      ${targetLine?`<p class="lp-table-target">${targetLine}</p>`:''}
+      ${rows.length?`<div class="lp-table-rows">${rows.join('')}</div>`:emptyNote}
+      ${usedHtml}
+    </div>`;
   }
   function eligibleLifePreserverNames(){
     if(!currentGame) return [];
@@ -13379,9 +13425,10 @@ button.dealer-name-indicator .dealer-player-label {
       : {rules:{supported:false,gameName:currentGame.name,lead:`${wheelCopy()?.name||'Wheel'} details are unavailable.`,how:[],wheel:[]},live:null};
     const rules=summary.rules||{};
     const title=document.getElementById('life-preserver-rules-title');
-    if(title) title.textContent=rules.supported?`How it works in ${rules.gameName}`:(wheelCopy()?.name||'');
+    if(title) title.textContent=wheelCopy()?.name||'Back Porch Wheel';
+    const kicker=document.getElementById('wheel-rules-kicker');
+    if(kicker) kicker.textContent=rules.gameName||'';
     const parts=[];
-    if(rules.lead) parts.push(`<p class="lp-rules-lead">${escapeHtml(rules.lead)}</p>`);
     if(summary.live) parts.push(renderLifePreserverRulesLive(summary.live));
     const columns=[];
     if(rules.how?.length){
@@ -13391,7 +13438,11 @@ button.dealer-name-indicator .dealer-player-label {
       columns.push(`<div class="lp-rules-col"><h4>What it does</h4>${lifePreserverRulesList(rules.wheel)}</div>`);
     }
     if(columns.length){
-      parts.push(`<div class="lp-rules-columns${columns.length===1?' is-single':''}">${columns.join('')}</div>`);
+      const openAttr=summary.live?'':' open';
+      const summaryLabel=rules.supported?`How it works in ${rules.gameName}`:'How it works';
+      parts.push(`<details class="lp-rules-details"${openAttr}><summary class="lp-rules-summary"><span>${escapeHtml(summaryLabel)}</span></summary>${rules.lead?`<p class="lp-rules-lead">${escapeHtml(rules.lead)}</p>`:''}<div class="lp-rules-columns${columns.length===1?' is-single':''}">${columns.join('')}</div></details>`);
+    } else if(rules.lead){
+      parts.push(`<p class="lp-rules-lead">${escapeHtml(rules.lead)}</p>`);
     }
     const content=document.getElementById('life-preserver-rules-content');
     if(content) content.innerHTML=parts.join('');
@@ -17870,12 +17921,15 @@ ${isDealer
   }
 
   function renderReorderPlayersModalList(){
+    /* tw-keep: gap-0 invisible mr-0.5 */
     const list = document.getElementById('reorder-players-list');
     if(!list || !_reorderPlayersWorking) return;
     const n = _reorderPlayersWorking.length;
+    list.dataset.count = String(n);
+    list.classList.toggle('reorder-list--compact', n >= 7 && n < 9);
+    list.classList.toggle('reorder-list--dense', n >= 9);
     list.innerHTML = _reorderPlayersWorking.map((p, i) => `
-      <div class="reorder-player-row flex items-center gap-3 px-4 py-3 rounded-xl border hairline"
-        style="background:var(--surface-2);border-color:var(--hairline);min-height:76px;"
+      <div class="reorder-player-row"
         draggable="true"
         ondragstart="reorderModalHandleDragStart(event, ${i})"
         ondragend="reorderModalDragEnd(event)"
@@ -17883,19 +17937,19 @@ ${isDealer
         ondragover="reorderModalDragOver(event, ${i})"
         ondragleave="reorderModalDragLeave(event)"
         ondrop="reorderModalDragDrop(event, ${i})">
-        <span class="drag-handle" style="font-size:1.7rem;min-width:44px;min-height:44px;"
+        <span class="drag-handle reorder-drag-handle"
           draggable="true"
           ondragstart="reorderModalHandleDragStart(event, ${i})"
           ondragend="reorderModalDragEnd(event)"
           ontouchstart="reorderModalTouchStart(event, ${i})"
-          title="Drag to reorder">⋮⋮</span>
-        <div class="flex flex-col gap-0 mr-0.5 shrink-0">
-          <button type="button" onclick="reorderModalMoveArrow(${i},-1)" class="text-2xl leading-none hover:opacity-70 transition-opacity ${i===0?'invisible':''}" style="color:var(--ink);min-width:44px;min-height:44px;" aria-label="Move up">▲</button>
-          <button type="button" onclick="reorderModalMoveArrow(${i},1)" class="text-2xl leading-none hover:opacity-70 transition-opacity ${i===n-1?'invisible':''}" style="color:var(--ink);min-width:44px;min-height:44px;" aria-label="Move down">▼</button>
+          title="Drag to reorder" aria-hidden="true">⋮⋮</span>
+        <span class="reorder-seat-num font-mono-num">${i + 1}</span>
+        ${getAvatarImg(p, 'avatar-img reorder-row-avatar')}
+        <span class="player-name-label reorder-row-name" title="${escapeHtml(p)}">${escapeHtml(p)}</span>
+        <div class="reorder-row-controls">
+          <button type="button" onclick="reorderModalMoveArrow(${i},-1)" class="reorder-step-btn" ${i===0?'disabled':''} aria-label="Move up" title="Move up">↑</button>
+          <button type="button" onclick="reorderModalMoveArrow(${i},1)" class="reorder-step-btn" ${i===n-1?'disabled':''} aria-label="Move down" title="Move down">↓</button>
         </div>
-        <span class="text-2xl w-10 font-mono-num shrink-0 text-center" style="color:var(--ink);">${i + 1}</span>
-        ${getAvatarImg(p, 'avatar-img')}
-        <span class="player-name-label text-2xl truncate min-w-0 flex-1" title="${escapeHtml(p)}">${escapeHtml(p)}</span>
       </div>
     `).join('');
   }
@@ -19398,7 +19452,7 @@ ${isDealer
       });
       if(!over){
         let nowLabel='—';
-        if(isBidTrick){
+        if(isBidTrick && bidTrickPhase!=='scoring'){
           const bid=currentGame.currentBids?.[p];
           nowLabel=(bid===undefined||bid==='')?'—':`Bid ${bid}`;
         }
@@ -20348,11 +20402,31 @@ ${isDealer
         ? 'Skip leaves a bid blank.'
         : isScoreEntryTrickMode(mode)?'':BPGScorebook.scoreEntryBlankHelper();
     }
+    const zeroNote=document.getElementById('score-entry-zero-note');
+    if(zeroNote){
+      if(scoreEntryUsesPlainPad(mode)){
+        const skippedCount=players.filter(p=>scoreEntryStatusFor(p).state==='skipped').length;
+        const untouchedCount=Math.max(0, players.length-entered-skippedCount);
+        if(untouchedCount>0){
+          const skipSuffix=skippedCount?` · ${skippedCount} skipped`:'';
+          zeroNote.textContent=entered>0
+            ? `${entered} ${entered===1?'score':'scores'} entered · remaining ${untouchedCount===1?'player':'players'} will submit as 0${skipSuffix}`
+            : `Untouched players will submit as 0${skipSuffix}`;
+          zeroNote.classList.remove('hidden');
+        }else{
+          zeroNote.textContent='';
+          zeroNote.classList.add('hidden');
+        }
+      }else{
+        zeroNote.textContent='';
+        zeroNote.classList.add('hidden');
+      }
+    }
     const submit=document.getElementById('score-entry-primary-btn');
     if(submit) submit.disabled=false;
-    // One primary action at a time: Next leads while entries are missing; once all are in, Lock bids / Submit leads.
-    // Submit stays tappable either way (a partial lock still asks first).
-    const complete=entered>=players.length;
+    // One primary action at a time: Next leads while entries are missing; once ready, Lock bids / Submit leads.
+    // Standard point games default untouched players to 0 so Submit is ready once at least one score is entered.
+    const complete=scoreEntryUsesPlainPad(mode)?entered>=1:entered>=players.length;
     if(submit) submit.classList.toggle('is-waiting', !complete);
     document.getElementById('score-entry-modal')?.classList.toggle('is-entry-complete', complete);
     syncScoreEntryPad();
@@ -21538,22 +21612,22 @@ ${isDealer
       return true;
     }
     const scorePlayers=scoreEntryUsesPlainPad(mode)?(scoreEntryModalState.players||players):players;
-    if(scoreEntryUsesPlainPad(mode)){
-      const missing=scorePlayers.filter(p=>BPGScorebook.scoreEntryValueIsBlank(values[p]));
-      if(missing.length){
-        return rejectScoreEntries({ok:false, missingPlayers:missing, message:`Still need: ${missing.join(', ')}`});
-      }
-    }
-    const checked=BPGScorebook.validateEntries({game:currentGame.name,kind:'scores',roundNumber,players:scorePlayers,values});
+    const skippedSet=new Set(
+      scoreEntryUsesPlainPad(mode)
+        ? scorePlayers.filter(p=>!!scoreEntryModalState.skipped?.[p]&&BPGScorebook.scoreEntryValueIsBlank(values[p]))
+        : []
+    );
+    const submittedPlayers=scorePlayers.filter(p=>!skippedSet.has(p));
+    const checked=BPGScorebook.validateEntries({game:currentGame.name,kind:'scores',roundNumber,players:submittedPlayers,values});
     if(!checked.ok) return rejectScoreEntries(checked);
     const floor=BPGScorebook.unusualEntryFloor(currentGame);
-    const unusual=players.filter(p=>Math.abs(Number(checked.values[p]))>=floor);
+    const unusual=submittedPlayers.filter(p=>Math.abs(Number(checked.values[p]))>=floor);
     if(unusual.length && !scoreEntryModalState.unusualOk){
       const sample=checked.values[unusual[0]];
       showUnusualScoreConfirm(sample);
       return false;
     }
-    const allZero=players.every(p=>checked.values[p]===0);
+    const allZero=submittedPlayers.length===0||submittedPlayers.every(p=>checked.values[p]===0);
     const label=currentGame.name==='Beat the Heat'?'Everyone logged 0 heat? Submit?':'Everyone scored 0? Submit?';
     return !allZero||confirm(label);
   }
@@ -21593,12 +21667,15 @@ ${isDealer
       return;
     }
     const scope=scoreEntryModalState.draftScope;
+    const skippedPlayers=scoreEntryUsesPlainPad(scoreEntryModalState.mode)
+      ? (scoreEntryModalState.players||scoreEntryModalState.tablePlayers||[]).filter(p=>!!scoreEntryModalState.skipped?.[p]&&BPGScorebook.scoreEntryValueIsBlank(scoreEntryModalState.values?.[p]))
+      : [];
     if(!saveOpenScoreEntryModalDrafts()){
       handleStaleScoreEntryModal();
       return;
     }
     closeScoreEntryModalOnly();
-    submitRound({skipConfirm:true});
+    submitRound({skipConfirm:true, skippedPlayers});
     if(JSON.stringify(scope)!==JSON.stringify(interruptedEntryScope()))clearInterruptedEntry(scope);
     } finally {
       gnPerfEnd(timer);
@@ -21784,21 +21861,23 @@ ${isDealer
     }
 
     const scoreDrafts=ensureCurrentScoreDrafts();
+    const skippedSet=new Set(Array.isArray(options?.skippedPlayers)?options.skippedPlayers:[]);
+    const scoredPlayers=gp.filter(p=>!skippedSet.has(p));
     const checkedScores=BPGScorebook.validateEntries({
       game:currentGame.name,
       kind:'scores',
       roundNumber:currentGame.currentRound,
-      players:gp,
-      values:readLiveEntryMap(gp, scoreDrafts)
+      players:scoredPlayers,
+      values:readLiveEntryMap(scoredPlayers, scoreDrafts)
     });
     if(!checkedScores.ok){showScoreEntryError(checkedScores.message);isSubmitting=false;return;}
     const scores={...checkedScores.values};
-    const allZero=gp.every(p=>scores[p]===0);
+    const allZero=scoredPlayers.length===0||scoredPlayers.every(p=>scores[p]===0);
     if(allZero&&!skipConfirm&&!confirm(currentGame.name==='Beat the Heat'?'Everyone logged 0 heat? Submit?':'Everyone scored 0? Submit?')){isSubmitting=false;return;}
 
     const roundData = {round:currentGame.currentRound,scores};
     const celebration = detectRoundCelebration(currentGame, roundData);
-    applyComebackAndNotify(roundData, gp);
+    applyComebackAndNotify(roundData, scoredPlayers);
     currentGame.rounds.push(roundData);
     addAuditEntry(`R${currentGame.currentRound} submitted`, `${Object.entries(scores).map(([p,s])=>`${p}: ${s>=0?'+':''}${s}`).join(', ')}`);
     currentGame.currentRound++;
@@ -22129,17 +22208,22 @@ ${isDealer
   /* ═══ END GAME ═══ */
   let currentLosers=[];
   /** Same numeric layer as #postgame-confetti-canvas for DOM fallback celebration pieces. */
-  const POSTGAME_CONFETTI_LAYER_Z = 2147483647;
+  const POSTGAME_CONFETTI_LAYER_Z = 209;
   let _postgameConfettiFire = null;
   let _postgameStormShell = null;
   // PERF: Kill flag stops confetti rAF loops immediately when modals close,
   // instead of letting them spin for the full 3-second timeout.
   let _confettiLoopGeneration = 0;
   function getPostgameConfetti(){
-    if(_postgameConfettiFire) return _postgameConfettiFire;
-    if(typeof confetti !== 'function' || typeof confetti.create !== 'function') return null;
     const canvas = document.getElementById('postgame-confetti-canvas');
-    if(!canvas) return null;
+    const host = document.getElementById('victory-modal');
+    const card = host?.querySelector('.postgame-victory-card');
+    if(canvas && host && card && canvas.parentElement !== host){
+      canvas.style.zIndex = '1';
+      host.insertBefore(canvas, card);
+    }
+    if(_postgameConfettiFire) return _postgameConfettiFire;
+    if(!canvas || typeof confetti !== 'function' || typeof confetti.create !== 'function') return null;
     _postgameConfettiFire = confetti.create(canvas, { resize: true });
     return _postgameConfettiFire;
   }
@@ -22173,83 +22257,25 @@ ${isDealer
   }
   function fireWinnerConfettiLoop(){
     const colors = ['#08766c','#73c5c8','#e76f51','#f19a6b','#ffd166'];
-    const end = Date.now() + 3000;
+    const end = Date.now() + 2200;
     const c = getPostgameConfetti();
     // PERF: Capture generation so resetPostgameConfetti() kills this loop immediately.
     const gen = _confettiLoopGeneration;
-    const side = { colors, scalar: 0.9, shapes: ['square', 'circle'] };
+    const side = { colors, scalar: 0.85, shapes: ['square', 'circle'] };
     (function frame(){
       if(gen !== _confettiLoopGeneration) return;
       if(c){
-        c({ particleCount: 5, angle: 60, spread: 58, origin: { x: 0 }, ...side });
-        c({ particleCount: 5, angle: 120, spread: 58, origin: { x: 1 }, ...side });
-        c({ particleCount: 2, angle: 90, spread: 80, origin: { x: 0.5, y: 0.12 }, colors, shapes: ['square', 'circle'], scalar: 0.8 });
+        c({ particleCount: 3, angle: 60, spread: 52, origin: { x: 0, y: 0.55 }, ...side });
+        c({ particleCount: 3, angle: 120, spread: 52, origin: { x: 1, y: 0.55 }, ...side });
       } else if(typeof confetti === 'function'){
-        confetti({ particleCount: 5, angle: 60, spread: 58, origin: { x: 0 }, zIndex: POSTGAME_CONFETTI_LAYER_Z, ...side });
-        confetti({ particleCount: 5, angle: 120, spread: 58, origin: { x: 1 }, zIndex: POSTGAME_CONFETTI_LAYER_Z, ...side });
-        confetti({ particleCount: 2, angle: 90, spread: 80, origin: { x: 0.5, y: 0.12 }, colors, shapes: ['square', 'circle'], scalar: 0.8, zIndex: POSTGAME_CONFETTI_LAYER_Z });
+        confetti({ particleCount: 3, angle: 60, spread: 52, origin: { x: 0, y: 0.55 }, zIndex: POSTGAME_CONFETTI_LAYER_Z, ...side });
+        confetti({ particleCount: 3, angle: 120, spread: 52, origin: { x: 1, y: 0.55 }, zIndex: POSTGAME_CONFETTI_LAYER_Z, ...side });
       }
       if(Date.now() < end) requestAnimationFrame(frame);
     })();
   }
   function fireLoserConfettiLoop(){
-    const gen = _confettiLoopGeneration;
-    const shell = document.createElement('div');
-    shell.setAttribute('aria-hidden','true');
-    shell.className = 'postgame-storm-shell';
-    shell.style.zIndex = POSTGAME_CONFETTI_LAYER_Z;
-    _postgameStormShell = shell;
-    document.body.appendChild(shell);
-    for(let i = 0; i < 7; i++){
-      const cloud = document.createElement('div');
-      cloud.className = 'postgame-storm-cloud';
-      const width = 24 + Math.random() * 28;
-      cloud.style.setProperty('--storm-left', `${-8 + Math.random() * 90}%`);
-      cloud.style.setProperty('--storm-top', `${-4 + Math.random() * 22}%`);
-      cloud.style.setProperty('--storm-width', `${width}vw`);
-      cloud.style.setProperty('--storm-height', `${12 + Math.random() * 11}vh`);
-      cloud.style.setProperty('--storm-scale', `${0.82 + Math.random() * 0.48}`);
-      cloud.style.setProperty('--storm-opacity', `${0.58 + Math.random() * 0.24}`);
-      cloud.style.setProperty('--storm-drift', `${Math.round((Math.random() * 80) - 40)}px`);
-      cloud.style.setProperty('--storm-duration', `${3.4 + Math.random() * 1.4}s`);
-      cloud.style.setProperty('--storm-delay', `${Math.random() * 0.28}s`);
-      shell.appendChild(cloud);
-    }
-    for(let i = 0; i < 150; i++){
-      const rain = document.createElement('div');
-      rain.className = 'postgame-storm-rain';
-      rain.style.setProperty('--rain-left', `${Math.random() * 112}%`);
-      rain.style.setProperty('--rain-height', `${10 + Math.random() * 17}vh`);
-      rain.style.setProperty('--rain-width', `${1 + Math.random() * 1.8}px`);
-      rain.style.setProperty('--rain-opacity', `${0.46 + Math.random() * 0.38}`);
-      rain.style.setProperty('--rain-duration', `${0.82 + Math.random() * 0.62}s`);
-      rain.style.setProperty('--rain-delay', `${Math.random() * 2.4}s`);
-      shell.appendChild(rain);
-    }
-    for(let i = 0; i < 5; i++){
-      const flash = document.createElement('div');
-      flash.className = 'postgame-storm-flash';
-      flash.style.setProperty('--flash-x', `${18 + Math.random() * 64}%`);
-      flash.style.setProperty('--flash-y', `${4 + Math.random() * 28}%`);
-      flash.style.setProperty('--flash-delay', `${0.15 + Math.random() * 2.25}s`);
-      shell.appendChild(flash);
-    }
-    for(let i = 0; i < 5; i++){
-      const bolt = document.createElement('div');
-      bolt.className = 'postgame-lightning';
-      bolt.style.setProperty('--bolt-left', `${14 + Math.random() * 72}%`);
-      bolt.style.setProperty('--bolt-top', `${2 + Math.random() * 20}%`);
-      bolt.style.setProperty('--bolt-width', `${22 + Math.random() * 34}px`);
-      bolt.style.setProperty('--bolt-height', `${128 + Math.random() * 150}px`);
-      bolt.style.setProperty('--bolt-rotate', `${-18 + Math.random() * 32}deg`);
-      bolt.style.setProperty('--bolt-delay', `${0.22 + Math.random() * 2.35}s`);
-      shell.appendChild(bolt);
-    }
-    setTimeout(()=>{
-      if(gen !== _confettiLoopGeneration) return;
-      shell.remove();
-      if(_postgameStormShell===shell)_postgameStormShell=null;
-    }, 4300);
+    // Retired: last-place callout is now unified cleanly inside the end-of-match card.
   }
 
   let _leaveAfter=null;
@@ -22517,6 +22543,12 @@ ${isDealer
     return !!(data && window.BPGScorebook && BPGScorebook.countsForTallies && BPGScorebook.countsForTallies(data));
   }
   let postgameRematch=null;
+  function formatPostgameScoreUnit(gameName, score){
+    if(score==null || !Number.isFinite(Number(score))) return '';
+    const num=Number(score);
+    if(gameName==='Beat the Heat') return `${num} heat`;
+    return `${num} ${Math.abs(num)===1?'pt':'pts'}`;
+  }
   function _presentVictoryModal(data, alerts){
     const counted=endScreenCounts(data);
     const outcome=window.BPGScorebook&&BPGScorebook.resolveOutcome?BPGScorebook.resolveOutcome(data):'';
@@ -22527,39 +22559,83 @@ ${isDealer
     let headline=L.endedEarly;
     let kicker=L.notCounted;
     let names=[];
+    let result=null;
     if(!counted && outcome==='uncertain') headline=L.needsReview;
     const noRounds=!counted && BPGScorebook.scoringRoundCount((data&&data.rounds)||[])===0;
     if(noRounds) headline=L.noRounds;
-    // No rounds means no result: nothing to share and nothing to run back.
-    document.getElementById('victory-extra-actions')?.classList.toggle('hidden', noRounds);
     const originalRoster=data?.originalRoster||Object.keys(data?.totals||{});
     const roster=getActiveRoster({originalRoster, retired:data?.retired});
     postgameRematch=!noRounds&&data&&BPGGames.seatLimit(data.game,roster.length).ok?{match:data,roster}:null;
-    document.getElementById('victory-rematch').classList.toggle('hidden',!postgameRematch);
+    const rematchBtn=document.getElementById('victory-rematch');
+    if(rematchBtn) rematchBtn.classList.toggle('hidden',!postgameRematch);
     const nextBtn=document.getElementById('victory-next');
     if(nextBtn){
-      nextBtn.textContent=noRounds?'Done':'Next →';
+      nextBtn.textContent=noRounds?'Done':'Return Home';
       nextBtn.classList.toggle('btn-primary',!postgameRematch);
       nextBtn.classList.toggle('btn-ghost',!!postgameRematch);
     }
     if(counted){
       const winners=uniqueResultNames(data&&data.winners).filter(name=>!retired.has(name));
       const losers=uniqueResultNames(currentLosers).filter(name=>!retired.has(name));
-      const result=resultForMatch({winners}, losers);
+      result=resultForMatch({winners}, losers);
       headline=window.BPGRecords&&typeof BPGRecords.formatVictoryHeadline==='function'
         ? BPGRecords.formatVictoryHeadline(result)
         : (result.allTied?'Everyone tied.':(result.winners.length>1?`${result.winners.join(' & ')} Tie!`:`${result.winners[0]||''} Wins!`));
       kicker=window.BPGRecords&&typeof BPGRecords.formatVictoryKicker==='function'
         ? BPGRecords.formatVictoryKicker(result)
-        : 'Sunset champion';
+        : 'Champion';
       names=result.winners;
+    }
+    const avatarsEl=document.getElementById('victory-avatars');
+    if(avatarsEl){
+      if(counted && names.length){
+        const badgeSvg=`<span class="postgame-trophy-badge" aria-hidden="true">★</span>`;
+        avatarsEl.innerHTML=`<div class="postgame-avatar-cluster${names.length>1?' is-tie':''}">${names.map(n=>`<span class="postgame-winner-portrait">${getAvatarImg(n,'avatar-img postgame-winner-avatar')}</span>`).join('')}${badgeSvg}</div>`;
+        avatarsEl.classList.remove('hidden');
+      } else {
+        avatarsEl.innerHTML='';
+        avatarsEl.classList.add('hidden');
+      }
     }
     document.getElementById('victory-names').innerHTML=counted?decorateResultNames(headline, names):escapeHtml(headline);
     const kickerEl=document.getElementById('victory-kicker');
     if(kickerEl) kickerEl.textContent=kicker;
     const vs=document.getElementById('victory-subtitle');
-    if(vs){ vs.textContent=''; vs.classList.add('hidden'); }
+    if(vs){
+      const gameLabel=data?.game?(typeof displayGameName==='function'?displayGameName(data.game):data.game):'';
+      const winScore=counted && names.length ? data?.totals?.[names[0]] : null;
+      const scoreText=formatPostgameScoreUnit(data?.game, winScore);
+      const metaText=counted && gameLabel
+        ? (scoreText ? `${gameLabel} · ${scoreText}` : gameLabel)
+        : gameLabel;
+      if(metaText){
+        vs.textContent=metaText;
+        vs.classList.remove('hidden');
+      } else {
+        vs.textContent='';
+        vs.classList.add('hidden');
+      }
+    }
     document.getElementById('victory-records').innerHTML=shownAlerts.map(a=>`<div class="px-4 py-2 rounded-xl font-bold text-sm mx-auto w-fit" style="background:var(--amber-bg);color:var(--amber);border:1px solid #fde68a;">${escapeHtml(a)}</div>`).join('');
+    const lastPlaceEl=document.getElementById('victory-last-place');
+    if(lastPlaceEl){
+      if(counted && result && !result.skipLoser && result.losers.length){
+        const loserScore=data?.totals?.[result.losers[0]];
+        const loserScoreText=formatPostgameScoreUnit(data?.game, loserScore);
+        const loserLabel=result.lastTied?'Tied for last':'Last place';
+        const loserNamesText=formatNameList(result.losers);
+        lastPlaceEl.innerHTML=`<div class="postgame-last-avatars">${result.losers.map(n=>getAvatarImg(n,'avatar-img postgame-last-avatar')).join('')}</div>
+          <div class="postgame-last-copy">
+            <span class="postgame-last-kicker">${escapeHtml(loserLabel)}</span>
+            <span class="postgame-last-who">${decorateResultNames(loserNamesText, result.losers)}</span>
+          </div>
+          ${loserScoreText?`<span class="postgame-last-score font-mono-num">${escapeHtml(loserScoreText)}</span>`:''}`;
+        lastPlaceEl.classList.remove('hidden');
+      } else {
+        lastPlaceEl.innerHTML='';
+        lastPlaceEl.classList.add('hidden');
+      }
+    }
     const modal=document.getElementById('victory-modal');
     modal.classList.remove('hidden','opacity-0');
     if(shownAlerts.length > 0){
@@ -22585,42 +22661,12 @@ ${isDealer
   }
 
   function showLoserModal(){
-    postgameRematch=null;
-    document.getElementById('victory-modal').classList.add('hidden');
-    resetPostgameConfetti();
-    const last=history[0];
-    if(!endScreenCounts(last)){
-      closeLoserModal();
-      return;
-    }
-    const retired=new Set((last&&last.retired)||[]);
-    const result=resultForMatch(
-      {winners:uniqueResultNames(last&&last.winners).filter(name=>!retired.has(name))},
-      uniqueResultNames(currentLosers).filter(name=>!retired.has(name))
-    );
-    if(result.skipLoser){
-      closeLoserModal();
-      return;
-    }
-    const headline=window.BPGRecords&&typeof BPGRecords.formatLoserHeadline==='function'
-      ? BPGRecords.formatLoserHeadline(result)
-      : (result.lastTied?`${result.losers.join(' & ')} share last.`:`${result.losers[0]||''} loses.`);
-    const kicker=window.BPGRecords&&typeof BPGRecords.formatLoserKicker==='function'
-      ? BPGRecords.formatLoserKicker(result)
-      : 'Low tide';
-    const sub=window.BPGRecords&&typeof BPGRecords.formatLoserSub==='function'
-      ? BPGRecords.formatLoserSub(result)
-      : 'The tide went out on this one.';
-    document.getElementById('loser-names').innerHTML=decorateResultNames(headline, result.losers);
-    const kickerEl=document.getElementById('loser-kicker');
-    if(kickerEl) kickerEl.textContent=kicker;
-    const subEl=document.getElementById('loser-sub');
-    if(subEl) subEl.textContent=sub;
-    document.getElementById('loser-modal').classList.remove('hidden');
-    fireLoserConfettiLoop();
+    closeLoserModal();
   }
   function closeLoserModal(){
-    document.getElementById('loser-modal').classList.add('hidden');
+    postgameRematch=null;
+    document.getElementById('victory-modal')?.classList.add('hidden');
+    document.getElementById('loser-modal')?.classList.add('hidden');
     resetPostgameConfetti();
     clearScorecardReceiptStash();
     const montageData = _postgameMontageData;

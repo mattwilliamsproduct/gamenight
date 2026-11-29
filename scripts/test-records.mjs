@@ -403,7 +403,7 @@ test('818 Brick is retired as a primary Shame label', () => {
   assert.equal(brick.name, 'Worst final score · 818');
   assert.equal(brick.subtitle, '');
   const crash = Records.SHAME_CATALOG.find((row) => row.id === 'fc-worst-round');
-  assert.equal(crash.name, 'Highest single-round score');
+  assert.equal(crash.name, 'Highest single-round score · Five Crowns');
   assert.equal(crash.subtitle, 'Crash and burn');
 });
 

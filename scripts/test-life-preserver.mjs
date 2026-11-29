@@ -1267,3 +1267,53 @@ test('proposed TEMP table matches 30/45/10/15, lands in the locked pocket, and s
   assert.ok(Math.abs(counts.zero / n - 0.10) < 0.02, `proposed sim zero ${counts.zero / n}`);
   assert.ok(Math.abs(counts.bad / n - 0.15) < 0.02, `proposed sim bad ${counts.bad / n}`);
 });
+
+test('summarizeLifePreserverTable qualifyGap matches getLifePreserverOffer with zero threshold mismatch', () => {
+  const players = ['Owen', 'Nora', 'Priya', 'Theo', 'Ruby', 'Felix', 'June'];
+  const totals = { Owen: 25, Nora: 33, Priya: 46, Theo: 49, Ruby: 53, Felix: 76, June: 100 };
+  const fcGame = game({
+    name: 'Five Crowns',
+    players,
+    totals,
+    roundCount: 8,
+    spread: 12,
+    currentRound: 9,
+    used: { Theo: true, Felix: true, June: true }
+  });
+  const summary = LP.summarizeLifePreserverTable(fcGame, players, { gameOver: false });
+  assert.ok(summary.live && summary.live.timingOpen);
+  const qualifyGap = summary.live.qualifyGap;
+  assert.ok(qualifyGap > 28, `Five Crowns Round 9 qualifyGap (${qualifyGap}) must exceed Ruby's 28-pt gap when Ruby is ineligible`);
+
+  const rubyOffer = LP.getLifePreserverOffer(fcGame, 'Ruby', players, { gameOver: false });
+  assert.equal(rubyOffer.eligible, false);
+  assert.equal(rubyOffer.leaderGap, 28);
+  const rubyEntry = summary.live.notYet.find((entry) => entry.player === 'Ruby');
+  assert.ok(rubyEntry);
+  assert.equal(rubyEntry.pointsNeeded, qualifyGap - 28);
+  assert.ok(rubyEntry.pointsNeeded > 0);
+
+  // Every gap below qualifyGap is rejected for gap/recovery, and exact qualifyGap qualifies!
+  const justShort = LP.getLifePreserverOffer(game({
+    name: 'Five Crowns',
+    players,
+    totals: { ...totals, Ruby: totals.Owen + qualifyGap - 1 },
+    roundCount: 8,
+    spread: 12,
+    currentRound: 9,
+    used: { Theo: true, Felix: true, June: true }
+  }), 'Ruby', players, { gameOver: false });
+  assert.equal(justShort.eligible, false);
+
+  const exactQualify = LP.getLifePreserverOffer(game({
+    name: 'Five Crowns',
+    players,
+    totals: { ...totals, Ruby: totals.Owen + qualifyGap },
+    roundCount: 8,
+    spread: 12,
+    currentRound: 9,
+    used: { Theo: true, Felix: true, June: true }
+  }), 'Ruby', players, { gameOver: false });
+  assert.equal(exactQualify.eligible, true);
+  assert.equal(exactQualify.leaderGap, qualifyGap);
+});
