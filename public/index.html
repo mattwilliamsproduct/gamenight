@@ -10868,9 +10868,9 @@ button.dealer-name-indicator .dealer-player-label {
           </div>
         </div>
 
-        <p id="score-entry-zero-note" class="score-entry-zero-note hidden" aria-live="polite"></p>
         <p id="score-entry-error" class="inline-form-error score-entry-alert" role="alert"></p>
         <div class="bp-match-actions pt-4 border-t hairline">
+          <p id="score-entry-zero-note" class="score-entry-zero-note hidden" aria-live="polite"></p>
           <button type="button" onclick="cancelScoreEntryModal()" class="btn-ghost font-extrabold">Cancel</button>
           <button type="button" id="score-entry-review-btn" onclick="doneScoreEntryModal()" class="btn-ghost font-extrabold">Review scores</button>
           <button type="button" id="score-entry-primary-btn" onclick="submitScoreEntryModal()" class="btn-accent font-extrabold">Submit scores</button>
@@ -13962,9 +13962,10 @@ button.dealer-name-indicator .dealer-player-label {
     const modal=document.getElementById('score-entry-modal');
     if(!modal || modal.classList.contains('hidden') || !scoreEntryModalState) return;
     const tag=event.target && event.target.tagName;
-    if(tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT') return;
+    const isTextInput=tag==='TEXTAREA' || tag==='SELECT' || (tag==='INPUT' && event.target.type!=='checkbox' && event.target.type!=='radio');
+    if(isTextInput) return;
     if(event.metaKey || event.ctrlKey || event.altKey) return;
-    if(event.key==='Backspace'){ scoreEntryKey('backspace'); event.preventDefault(); }
+    if(event.key==='Backspace' || event.key==='Delete'){ scoreEntryKey('backspace'); event.preventDefault(); }
     else if(event.key==='-' || event.key==='Subtract'){ scoreEntryKey('-'); event.preventDefault(); }
     else if(/^[0-9]$/.test(event.key)){ scoreEntryKey(event.key); event.preventDefault(); }
   });
@@ -15357,6 +15358,13 @@ button.dealer-name-indicator .dealer-player-label {
         moveHandFootSideKey(round?.handFootParts, from, to);
       });
       moveHandFootSideKey(record.currentScoreDrafts, from, to);
+    });
+    (record.rounds||[]).forEach(round=>{
+      Object.values(round?.handFootParts||{}).forEach(part=>{
+        if(Array.isArray(part?.got22Players)){
+          part.got22Players=[...new Set(part.got22Players.map(n=>n===oldName?newName:n).filter(Boolean))];
+        }
+      });
     });
     return partners;
   }
@@ -19777,7 +19785,7 @@ ${isDealer
   const HAND_FOOT_NO_MINUS=['cleanCanastas','dirtyCanastas','sevensCanastas','redThrees','goingOut','cardsLeft'];
   const HAND_FOOT_FIELD_LABELS={cleanCanastas:'Clean',dirtyCanastas:'Dirty',sevensCanastas:'Sevens',redThrees:'Red 3s',goingOut:'Going out',cardPoints:'Card points',cardsLeft:'Cards left',cleanCanastaEach:'each clean',dirtyCanastaEach:'each dirty',redThreeEach:'each red 3'};
   function handFootBlankBasic(){
-    return {shape:'basic', basic:'', count:'', cardsLeft:'', got22:false, wentOut:false, confirmed:{basic:false, count:false, cardsLeft:false}};
+    return {shape:'basic', basic:'', count:'', cardsLeft:'', got22:false, got22Players:[], wentOut:false, confirmed:{basic:false, count:false, cardsLeft:false}};
   }
   function handFootUsesBasic(raw){
     if(!raw||typeof raw!=='object'||Array.isArray(raw)) return false;
@@ -19786,19 +19794,38 @@ ${isDealer
     if(api&&typeof api.usesBasicCount==='function') return api.usesBasicCount(raw);
     if(handFootHasNewBreakdown(raw)||raw.legacy) return false;
     if(['canastas','canastaPoints','footPenalty','bonuses'].some(k=>Object.prototype.hasOwnProperty.call(raw,k))) return false;
-    return ['basic','count','got22','wentOut'].some(k=>Object.prototype.hasOwnProperty.call(raw,k));
+    return ['basic','count','got22','got22Players','wentOut'].some(k=>Object.prototype.hasOwnProperty.call(raw,k));
   }
-  function handFootBasicFromSaved(raw){
+  function handFootGot22PlayersOf(entry, members){
+    if(!entry||typeof entry!=='object') return [];
+    if(Array.isArray(entry.got22Players)){
+      return [...new Set(entry.got22Players.map(n=>typeof n==='string'?n.trim():'').filter(Boolean))];
+    }
+    if(entry.got22===true||entry.got22==='true'||entry.got22===1){
+      const first=Array.isArray(members)&&members.length?members[0]:null;
+      return first?[first]:[];
+    }
+    return [];
+  }
+  function handFootGot22CountOf(entry){
+    if(!entry||typeof entry!=='object') return 0;
+    if(Array.isArray(entry.got22Players)) return [...new Set(entry.got22Players.filter(Boolean))].length;
+    return (entry.got22===true||entry.got22==='true'||entry.got22===1)?1:0;
+  }
+  function handFootBasicFromSaved(raw, members){
     const text=v=>(v===undefined||v===null||v==='')?'':String(v);
     const went=raw.wentOut===true||raw.wentOut==='true'||raw.wentOut===1;
     const confirmed=raw.confirmed||{basic:true, count:true, cardsLeft:true};
     const fromDraft=raw.shape==='basic'&&raw.confirmed;
+    const got22Players=handFootGot22PlayersOf(raw, members);
+    const got22=Array.isArray(raw.got22Players)?got22Players.length>0:(raw.got22===true||raw.got22==='true'||raw.got22===1);
     return {
       shape:'basic',
       basic:text(raw.basic),
       count:text(raw.count),
       cardsLeft:went?'0':text(raw.cardsLeft),
-      got22:raw.got22===true||raw.got22==='true'||raw.got22===1,
+      got22,
+      got22Players,
       wentOut:went,
       confirmed:fromDraft?{basic:!!confirmed.basic, count:!!confirmed.count, cardsLeft:went||!!confirmed.cardsLeft}:{basic:true, count:true, cardsLeft:true}
     };
@@ -19855,30 +19882,55 @@ ${isDealer
     const basic=handFootParseTyped(entry.basic);
     const count=handFootParseTyped(entry.count);
     const left=entry.wentOut?0:handFootParseTyped(entry.cardsLeft);
-    const got=entry.got22?100:0;
+    const gotCount=handFootGot22CountOf(entry);
+    const got=gotCount*100;
     const out=entry.wentOut?100:0;
     const ready=handFootSideReady(entry);
-    const any=basic!=null||count!=null||(!entry.wentOut&&left!=null)||entry.got22||entry.wentOut;
+    const any=basic!=null||count!=null||(!entry.wentOut&&left!=null)||gotCount>0||entry.wentOut;
     const soFar=any?(basic||0)+(count||0)+got+out-(left||0):null;
     const total=ready?(basic||0)+(count||0)+got+out-(entry.wentOut?0:(left||0)):null;
-    return {basic, count, left, got, out, ready, soFar, total};
+    return {basic, count, left, got, gotCount, out, ready, soFar, total};
   }
   function handFootLiveLine(math){
     if(!math) return '';
     const plus=[];
     if(math.basic!=null) plus.push(`Basic ${math.basic}`);
     if(math.count!=null) plus.push(`Count ${math.count}`);
-    if(math.got) plus.push(`Got the 22 ${math.got}`);
+    if(math.got) plus.push(math.gotCount>1?`Got the 22 (${math.gotCount}) ${math.got}`:`Got the 22 ${math.got}`);
     if(math.out) plus.push(`Went out ${math.out}`);
     let body=plus.join(' + ');
     if(!math.out&&math.left!=null){
       const cards=`Cards left ${math.left}`;
       body=body?`${body} − ${cards}`:cards;
     }
-    if(!body) return '';
-    const value=math.ready?math.total:math.soFar;
-    if(value==null) return '';
-    return math.ready?`${body} = ${value}`:`${body} = ${value} so far`;
+    return body;
+  }
+  function handFootReadinessPrompt(){
+    const state=scoreEntryModalState;
+    if(!state) return '';
+    const sides=state.tablePlayers||[];
+    const missing=sides.filter(side=>!handFootSideReady(state.values?.[side]));
+    if(!missing.length) return '';
+    const onlyCardsLeft=missing.filter(side=>{
+      const e=state.values?.[side];
+      return e&&e.shape==='basic'&&e.confirmed?.basic&&e.confirmed?.count&&!e.wentOut&&!e.confirmed?.cardsLeft;
+    });
+    if(onlyCardsLeft.length===missing.length){
+      const who=onlyCardsLeft.map(s=>handFootSideLabel(s)).join(' & ');
+      return `Enter Cards left · subtract (or check Went out) for ${who} to submit.`;
+    }
+    const first=missing[0];
+    const e=state.values?.[first];
+    if(e&&e.shape==='saved'){
+      return 'Tap Edit total and enter a new round total to save.';
+    }
+    const need=[];
+    if(!e?.confirmed?.basic) need.push('Basic');
+    if(!e?.confirmed?.count) need.push('Count');
+    if(!e?.wentOut&&!e?.confirmed?.cardsLeft) need.push('Cards left · subtract (or check Went out)');
+    const who=missing.length===1?handFootSideLabel(first):(sides.length>1&&handFootMembersOf(currentGame, first).length>1?'each team':'each player');
+    const list=need.length>1?`${need.slice(0,-1).join(', ')} and ${need[need.length-1]}`:(need[0]||'scores');
+    return `Enter ${list} for ${who} to submit.`;
   }
   function handFootEquation(math){
     return handFootLiveLine(math);
@@ -19956,6 +20008,14 @@ ${isDealer
       const typed=parts.canastaPoints!=null&&parts.canastaPoints!==''?Number(parts.canastaPoints):derived;
       const canastaText=Number.isFinite(typed)&&typed!==derived?`Canastas ${count} (${typed} pts)`:`Canastas ${count}×${canastaEach}`;
       return `${canastaText} + red threes ${parts.redThrees??0}×${redEach} + card points ${parts.cardPoints??0} − foot ${parts.footPenalty??0}`;
+    }
+    if(handFootUsesBasic(parts)){
+      const gotCount=handFootGot22CountOf(parts);
+      const bits=[`Basic ${parts.basic??0}`,`Count ${parts.count??0}`];
+      if(gotCount) bits.push(gotCount>1?`Got the 22 (${gotCount}) ${gotCount*100}`:'Got the 22 100');
+      if(parts.wentOut) bits.push('Went out 100');
+      const left=parts.wentOut?0:(parts.cardsLeft??0);
+      return `${bits.join(' + ')} − Cards left ${left}`;
     }
     return `Card points ${parts.cardPoints} + bonuses ${parts.bonuses} − cards left ${parts.cardsLeft}`;
   }
@@ -20327,11 +20387,42 @@ ${isDealer
     if(slot) slot.innerHTML=previewComebackForEntry(player, scoreEntryModalState.values[player]);
   }
 
+  function renderScoreEntryContextHtml(mode){
+    if(!currentGame||!mode)return '';
+    const maxR=getMaxRoundsForGame(currentGame);
+    const title=scoreEntryContextTitle(mode.title);
+    const sep='<span class="se-context-sep" aria-hidden="true"> · </span>';
+    const actionChip=title?`<span class="se-context-action">${escapeHtml(title)}</span>`:'';
+    if(currentGame.name==='Five Crowns'){
+      const r=currentGame.currentRound;
+      const handSize=r+2;
+      const wild=r===11?'Ks':(r===10?'Qs':(r===9?'Js':`${handSize}s`));
+      return `<span class="se-context-main">Round ${r} of ${maxR} · Hand of ${handSize}</span><span class="se-context-sep"> · </span><span class="se-context-pill">${escapeHtml(wild)} wild</span>${actionChip}`;
+    }
+    if(currentGame.name==='Hand and Foot'){
+      const roundNum=scoreEntryModalState?.editingRoundNumber||currentGame.currentRound;
+      const meld=handFootMeldForRound(roundNum);
+      return `<span class="se-context-main">Round ${roundNum} of 4</span>${meld!=null?`<span class="se-context-sep"> · </span><span class="se-context-pill">Meld minimum ${meld}</span>`:''}`;
+    }
+    if(currentGame.name==='818'){
+      const tricks=getRoundTrickCount(currentGame);
+      return `<span class="se-context-main">Round ${currentGame.currentRound} of ${maxR}</span><span class="se-context-sep"> · </span><span class="se-context-pill">${tricks} trick${tricks!==1?'s':''}</span>${actionChip}`;
+    }
+    if(currentGame.name==='Wizard'){
+      return `<span class="se-context-main">Round ${currentGame.currentRound} of ${maxR}</span>${actionChip}`;
+    }
+    if(currentGame.name==='Beat the Heat'){
+      const endScore=getEndScoreForGame(currentGame);
+      return `<span class="se-context-main">Round ${currentGame.currentRound}</span>${endScore?`<span class="se-context-sep"> · </span><span class="se-context-pill">Ends at ${endScore} heat</span>`:''}${actionChip}`;
+    }
+    return `<span class="se-context-main">Round ${currentGame.currentRound}</span>${actionChip}`;
+  }
   function updateScoreEntryHeaderMeta(){
     if(!scoreEntryModalState||!currentGame)return;
     const {mode}=scoreEntryModalState;
-    document.getElementById('score-entry-context').textContent=getScoreEntryRoundContext(mode);
-        document.getElementById('score-entry-lane-title').textContent=mode.kind==='hand-foot'?'':mode.valueLabel;
+    const ctxEl=document.getElementById('score-entry-context');
+    if(ctxEl) ctxEl.innerHTML=renderScoreEntryContextHtml(mode);
+    document.getElementById('score-entry-lane-title').textContent=mode.kind==='hand-foot'?'':mode.valueLabel;
     updateScoreEntryProgress();
   }
 
@@ -20368,10 +20459,18 @@ ${isDealer
       const submit=document.getElementById('score-entry-primary-btn');
       if(submit){
         submit.disabled=!ready;
+        submit.classList.toggle('is-waiting', !ready);
         submit.textContent=(phone&&!scoreEntryModalState.phoneReview)? 'Review' : mode.primary;
       }
+      document.getElementById('score-entry-modal')?.classList.toggle('is-entry-complete', ready);
       const note=document.getElementById('score-entry-unconfirmed');
       if(note) note.textContent=handFootSelectionCaption();
+      const zeroNote=document.getElementById('score-entry-zero-note');
+      if(zeroNote){
+        const prompt=ready?'':handFootReadinessPrompt();
+        zeroNote.textContent=prompt;
+        zeroNote.classList.toggle('hidden', !prompt);
+      }
       return;
     }
     const entered=getScoreEntryEnteredCount();
@@ -20781,10 +20880,10 @@ ${isDealer
     const went=field==='cardsLeft'&&entry.wentOut;
     const raw=entry[field];
     const blank=!went&&(raw===''||raw==null);
-    const shown=went?'0 · Went out':(blank?'—':escapeHtml(String(raw)));
-    return `<button type="button" class="hf-field hf-num${active?' active':''}" data-field="${field}" ${went?'disabled':''} onclick="handFootSelectField(${idx},'${field}')">
+    const shown=went?'0 · Went out':(blank?'':escapeHtml(String(raw)));
+    return `<button type="button" class="hf-field hf-num${active?' active':''}${went?' is-went-out-locked':''}" data-field="${field}" ${went?'disabled':''} onclick="handFootSelectField(${idx},'${field}')">
       <div class="score-entry-meta-label">${label}</div>
-      <div class="hf-field-value${blank?' hf-blank':''}">${shown}</div>
+      <div class="hf-field-value${blank?' hf-blank':''}${went?' hf-locked-val':''}">${shown}</div>
       ${help?`<div class="hf-help">${help}</div>`:''}
     </button>`;
   }
@@ -20793,35 +20892,62 @@ ${isDealer
     const active=side===scoreEntryModalState.activePlayer;
     const phone=idx===(scoreEntryModalState.phoneIndex||0);
     const members=handFootMembersOf(currentGame, side);
+    const got22List=handFootGot22PlayersOf(entry, members);
+    const got22Count=handFootGot22CountOf(entry);
     const math=handFootLiveMath(entry);
     const ready=!!math?.ready;
     const line=handFootLiveLine(math);
     const blank=!line;
-    const totalText=ready?String(math.total):(blank?'Not ready':'');
-    const aria=blank?'Round total not ready':(ready?`Round total ${math.total}`:line);
+    const totalNum=ready?String(math.total):(math&&math.soFar!=null?String(math.soFar):'—');
+    const stateCopy=blank?'Not ready':line;
+    const aria=blank?'Round total not ready':(ready?`Round total ${math.total}`:`Round total ${math.soFar} so far`);
     const sideDisplay=handFootSideLabel(side);
+    const got22Block=members.length>=2
+      ? `<div class="hf-bonus-box hf-got22-box${got22Count>0?' is-on':''}">
+          <div class="hf-bonus-head">
+            <span class="hf-bonus-title">Got the 22 · +100 each</span>
+            ${got22Count>0?`<span class="hf-bonus-badge">+${got22Count*100}</span>`:''}
+          </div>
+          <div class="hf-got22-pills" role="group" aria-label="Got the 22 players">
+            ${members.map(name=>{
+              const on=got22List.includes(name);
+              return `<label class="hf-check hf-got22-pill${on?' is-on':''}">
+                <input type="checkbox" data-check="got22" data-player="${escapeHtml(name)}" ${on?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'got22', '${escapeJsString(name)}')">
+                <span>${escapeHtml(name)}</span>
+              </label>`;
+            }).join('')}
+          </div>
+        </div>`
+      : `<label class="hf-check hf-field hf-bonus-toggle${got22Count>0?' is-on':''}">
+          <input type="checkbox" data-check="got22" data-player="${escapeHtml(members[0]||side)}" ${got22Count>0?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'got22', '${escapeJsString(members[0]||side)}')">
+          <span>Got the 22 · +100</span>
+        </label>`;
     return `<article class="hf-team-card${active?' is-active':''}${phone?' is-phone-current':''}${handFootSideReady(entry)?' is-complete':''}${members.length>=3?' hf-team-card--trio':''}" data-side="${escapeHtml(side)}">
       <header class="hf-team-id">
         <span class="hf-side-avatars${members.length>=3?' hf-side-avatars--trio':''}">${members.map(name=>getScoreEntryAvatarHtml(name,'score-entry-avatar')).join('')}</span>
         <div class="hf-side-names">${active?'<span class="score-entry-up-now">Up now</span> ':''}${escapeHtml(sideDisplay)}</div>
         <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${handFootMatchTotal(side)}</div></div>
       </header>
-      <div class="hf-num-row">
-        ${handFootFieldHtml(idx,'basic','Basic','Red 3s, clean, dirty, and sevens.',entry,active&&scoreEntryModalState.activeField==='basic')}
-        ${handFootFieldHtml(idx,'count','Count','Card points before subtracting cards left.',entry,active&&scoreEntryModalState.activeField==='count')}
+      <div class="hf-zone hf-zone-inputs">
+        <div class="hf-num-row">
+          ${handFootFieldHtml(idx,'basic','Basic','Red 3s, clean, dirty, and sevens.',entry,active&&scoreEntryModalState.activeField==='basic')}
+          ${handFootFieldHtml(idx,'count','Count','Card points before subtracting cards left.',entry,active&&scoreEntryModalState.activeField==='count')}
+        </div>
+        ${handFootFieldHtml(idx,'cardsLeft','Cards left · subtract','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
       </div>
-      <label class="hf-check hf-field">
-        <input type="checkbox" data-check="got22" ${entry.got22?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'got22')">
-        <span>Got the 22 · +100</span>
-      </label>
-      <label class="hf-check hf-field">
-        <input type="checkbox" data-check="wentOut" ${entry.wentOut?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'wentOut')">
-        <span>Went out · +100</span>
-      </label>
-      ${handFootFieldHtml(idx,'cardsLeft','Cards left · subtract','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
+      <div class="hf-zone hf-zone-bonuses">
+        ${got22Block}
+        <label class="hf-check hf-field hf-bonus-toggle hf-wentout-toggle${entry.wentOut?' is-on':''}">
+          <input type="checkbox" data-check="wentOut" ${entry.wentOut?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'wentOut')">
+          <span>Went out · +100</span>
+        </label>
+      </div>
       <div class="hf-total" data-ready="${ready?'1':'0'}" data-blank="${blank?'1':'0'}" aria-label="${escapeHtml(aria)}">
-        <div class="hf-total-num">${escapeHtml(totalText)}</div>
-        <div class="hf-total-state">${line?escapeHtml(line):''}</div>
+        <div class="hf-total-row">
+          <span class="hf-total-label">Round total</span>
+          <span class="hf-total-num">${escapeHtml(totalNum)}</span>
+        </div>
+        <div class="hf-total-state">${escapeHtml(stateCopy)}</div>
       </div>
     </article>`;
   }
@@ -20901,12 +21027,7 @@ ${isDealer
     }
     const context = document.getElementById('score-entry-context');
     if(context){
-      const round = getScoreEntryRoundContext(scoreEntryModalState.mode);
-      const side = scoreEntryModalState.activePlayer;
-      const field = HAND_FOOT_FIELD_LABELS[scoreEntryModalState.activeField];
-      context.textContent = side && field && !modal?.classList.contains('hf-keypad-idle')
-        ? `${round} · ${handFootSideLabel(side)}: ${field}`
-        : round;
+      context.innerHTML = renderScoreEntryContextHtml(scoreEntryModalState.mode);
     }
     syncHandFootRateBar();
     updateScoreEntryProgress();
@@ -20945,6 +21066,7 @@ ${isDealer
     const sides=scoreEntryModalState.tablePlayers||[];
     const side=sides[idx];
     if(!side) return;
+    scoreEntryModalState.wentOutConfirm=null;
     handFootConfirmCurrent();
     scoreEntryModalState.activePlayer=side;
     scoreEntryModalState.phoneIndex=idx;
@@ -20957,6 +21079,7 @@ ${isDealer
     const sides=scoreEntryModalState.tablePlayers||[];
     const side=sides[idx];
     if(!side) return;
+    scoreEntryModalState.wentOutConfirm=null;
     handFootConfirmCurrent();
     scoreEntryModalState.phoneIndex=idx;
     scoreEntryModalState.activePlayer=side;
@@ -20989,16 +21112,24 @@ ${isDealer
     scoreEntryModalState.wentOutConfirm=null;
     if(scoreEntryModalState.activePlayer===key&&scoreEntryModalState.activeField==='cardsLeft') scoreEntryModalState.activeField='count';
   }
-  function handFootCheckClick(event, idx, kind){
+  function handFootCheckClick(event, idx, kind, playerName){
     if(event){ event.preventDefault(); event.stopPropagation(); }
     if(!scoreEntryModalState) return;
     const sides=scoreEntryModalState.tablePlayers||[];
     const key=sides[idx];
     const entry=scoreEntryModalState.values[key];
     if(!entry||entry.shape!=='basic') return;
+    const members=handFootMembersOf(currentGame, key);
+    scoreEntryModalState.wentOutConfirm=null;
     handFootShowSide(idx);
     if(kind==='got22'){
-      entry.got22=!entry.got22;
+      const target=playerName||members[0]||key;
+      const list=handFootGot22PlayersOf(entry, members);
+      const pos=list.indexOf(target);
+      if(pos>=0) list.splice(pos, 1);
+      else list.push(target);
+      entry.got22Players=list;
+      entry.got22=list.length>0;
       renderHandFootScoreEntryRows();
       return;
     }
@@ -21006,6 +21137,7 @@ ${isDealer
       entry.wentOut=false;
       entry.cardsLeft='';
       entry.confirmed.cardsLeft=false;
+      scoreEntryModalState.activeField='cardsLeft';
       renderHandFootScoreEntryRows();
       return;
     }
@@ -21185,7 +21317,8 @@ ${isDealer
   }
   function handFootTypeKey(v){
     const state=scoreEntryModalState;
-    if(!state||state.wentOutConfirm) return;
+    if(!state) return;
+    if(state.wentOutConfirm) state.wentOutConfirm=null;
     const entry=state.values?.[state.activePlayer];
     if(!entry) return;
     const field=state.activeField||'basic';
@@ -21214,7 +21347,8 @@ ${isDealer
   }
   function handFootAdvance(){
     const state=scoreEntryModalState;
-    if(!state||state.wentOutConfirm) return;
+    if(!state) return;
+    if(state.wentOutConfirm) state.wentOutConfirm=null;
     const sides=state.tablePlayers||[];
     const current=state.activePlayer||sides[0];
     const entry=state.values?.[current];
@@ -21894,13 +22028,16 @@ ${isDealer
 
   function handFootPartsFromModal(raw){
     if(raw&&raw.shape==='saved') return {shape:'saved-total', total:parseInt(raw.total,10), prior:raw.prior||null};
-    return {
+    const players22=Array.isArray(raw?.got22Players)?[...new Set(raw.got22Players.filter(Boolean))]:null;
+    const out={
       basic:raw?.basic??'',
       count:raw?.count??'',
-      got22:!!raw?.got22,
+      got22:players22!==null?players22.length>0:!!raw?.got22,
       wentOut:!!raw?.wentOut,
       cardsLeft:raw?.wentOut?0:(raw?.cardsLeft??'')
     };
+    if(players22!==null) out.got22Players=players22;
+    return out;
   }
   function writeHandFootSide(scores, handFootParts, columnKey, parsed){
     const stored=handFootPersistParts(parsed);
@@ -21986,7 +22123,7 @@ ${isDealer
     tablePlayers.forEach(p=>{
       const stored=handFootColumnParts(currentGame, round, p);
       const shown=handFootColumnScore(currentGame, round, p);
-      values[p]=stored&&handFootUsesBasic(stored)?handFootBasicFromSaved(stored):handFootSavedView(stored, shown);
+      values[p]=stored&&handFootUsesBasic(stored)?handFootBasicFromSaved(stored, handFootMembersOf(currentGame, p)):handFootSavedView(stored, shown);
     });
     const editorMode={kind:'hand-foot',title:'Edit round',primary:'Save round',valueLabel:'Round'};
     const matchId=currentGame.gameId??currentGame.id;
@@ -22158,9 +22295,14 @@ ${isDealer
       showPlayerNameWriteError('midgame-player-name-error','Already in this match.');
       return;
     }
-    const limit=BPGGames.seatLimit(currentGame.name,currentGame.originalRoster.length+1);
+    const activeCount=getActivePlayers(currentGame).length;
+    const limit=BPGGames.seatLimit(currentGame.name,activeCount+1);
     if(!limit.ok){
-      showPlayerNameWriteError('midgame-player-name-error',limit.message);
+      const gameMeta=BPGGames.gameById(currentGame.name);
+      const maxCap=gameMeta&&gameMeta.players&&gameMeta.players.max!=null?gameMeta.players.max:null;
+      const gameTitle=(gameMeta&&gameMeta.title)||currentGame.name;
+      const msg=maxCap!=null?`${gameTitle} plays up to ${maxCap} active players. Retire a player first.`:limit.message;
+      showPlayerNameWriteError('midgame-player-name-error',msg);
       return;
     }
     const seatedPreview=getActivePlayers(currentGame).filter(p=>p!==name);
@@ -22175,7 +22317,7 @@ ${isDealer
   }
   function confirmAddPlayerMidGame(){
     const name=document.getElementById('midgame-add-confirm')?.dataset.name;
-    if(!name||!currentGame||!BPGGames.seatLimit(currentGame.name,currentGame.originalRoster.length+1).ok||
+    if(!name||!currentGame||!BPGGames.seatLimit(currentGame.name,getActivePlayers(currentGame).length+1).ok||
        currentGame.originalRoster.some(player=>player.toLowerCase()===name.toLowerCase()))return;
     closeAddPlayerModal();
     if(!players.includes(name))players.push(name);

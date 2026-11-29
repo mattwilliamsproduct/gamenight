@@ -51,8 +51,8 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await page.setViewportSize({width: 1024, height: 768});
   await openCanasta(page, ['Ann', 'Bo', 'Cy', 'Dee']);
   await expect(page.locator('.hf-team-card')).toHaveCount(2);
-  await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveText('Not ready');
-  await expect(page.locator('.hf-team-card.is-active .hf-total')).not.toContainText('—');
+  await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toHaveText('Not ready');
+  await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('—');
   await expect(page.locator('.score-entry-selected-card')).toBeHidden();
   await expect(page.locator('#hf-rate-bar')).toBeHidden();
   await expect(page.locator('.hf-help', {hasText: 'Card points before subtracting cards left.'}).first()).toBeVisible();
@@ -61,10 +61,10 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
 
   await press(page, '1600');
   await press(page, '-40');
-  await page.locator('.hf-team-card.is-active input[data-check="got22"]').click();
+  await page.locator('.hf-team-card.is-active input[data-check="got22"]').first().click();
   await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveAttribute('data-ready', '0');
-  await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveText('Basic 1600 + Count -40 + Got the 22 100 = 1660 so far');
-  await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('');
+  await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toHaveText('Basic 1600 + Count -40 + Got the 22 100');
+  await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('1660');
   await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
   await saveShot(page, 'canasta-partial-1024x768-chromium');
 
@@ -124,7 +124,7 @@ test('phone keeps entries when switching teams and reviews both totals', async (
   await expect(page.locator('.hf-team-card:visible')).toHaveCount(1);
   await press(page, '15');
   await page.getByRole('button', {name: 'Team 2', exact: true}).click();
-  await expect(page.locator('.hf-team-card.is-phone-current .hf-num[data-field="basic"] .hf-field-value')).toHaveText('—');
+  await expect(page.locator('.hf-team-card.is-phone-current .hf-num[data-field="basic"] .hf-field-value')).toHaveText('');
   await page.getByRole('button', {name: 'Team 1', exact: true}).click();
   await expect(page.locator('.hf-team-card.is-phone-current .hf-num[data-field="basic"] .hf-field-value')).toHaveText('15');
   await press(page, '0');
@@ -392,4 +392,110 @@ test('WebKit and phone shots match the Chromium entry states', async () => {
   await expect(page.locator('.hf-review')).toBeVisible();
   await saveShot(page, 'canasta-phone-review-390x844-webkit');
   await browser.close();
+});
+
+test('Cards left stays editable/deletable and Went out never deadlocks across teams', async ({page}) => {
+  await page.setViewportSize({width: 1194, height: 834});
+  await openCanasta(page, ['Nora', 'Theo', 'Ruby', 'Priya', 'Felix', 'June']);
+
+  // Enter Basic, Count, and Cards left = 3 on Team 1, and Basic, Count, and Cards left = 3 on Team 2.
+  await press(page, '2');
+  await press(page, '3');
+  await press(page, '3');
+  await press(page, '3');
+  await press(page, '3');
+  await press(page, '3');
+
+  const card1 = page.locator('.hf-team-card').nth(0);
+  const card2 = page.locator('.hf-team-card').nth(1);
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
+
+  // Trigger Went out confirm banner on Team 2, then select Team 1's Cards left and press Delete + type 5.
+  await card2.locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('.hf-confirm')).toBeVisible();
+  await card1.locator('.hf-num[data-field="cardsLeft"]').click();
+  await expect(page.locator('.hf-confirm')).toHaveCount(0);
+  await page.locator('#score-entry-delete-key').click();
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('');
+  await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('5');
+
+  // Confirm moving Went out onto Team 2 -> zeroes Team 2 Cards left, keeps Team 1 editable.
+  await card2.locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('.hf-confirm')).toBeVisible();
+  await page.locator('#hf-confirm-ok').click();
+  await expect(card2.locator('input[data-check="wentOut"]')).toBeChecked();
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeDisabled();
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('0 · Went out');
+
+  // Move Went out from Team 2 to Team 1 -> mutually exclusive, zeroes Team 1 and unlocks Team 2 Cards left.
+  await card1.locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('.hf-confirm')).toContainText('moves off');
+  await page.locator('#hf-confirm-ok').click();
+  await expect(card1.locator('input[data-check="wentOut"]')).toBeChecked();
+  await expect(card2.locator('input[data-check="wentOut"]')).not.toBeChecked();
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('0 · Went out');
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('');
+
+  // Team 2 can immediately type Cards left and submit cleanly.
+  await card2.locator('.hf-num[data-field="cardsLeft"]').click();
+  await press(page, '15');
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  await submitEntry(page);
+  const game = await readGame(page);
+  expect(game.rounds[0].handFootParts.Nora.wentOut).toBe(true);
+  expect(game.rounds[0].handFootParts.Nora.cardsLeft).toBe(0);
+  expect(game.rounds[0].handFootParts.Priya.wentOut).toBe(false);
+  expect(game.rounds[0].handFootParts.Priya.cardsLeft).toBe(15);
+});
+
+test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and explicit readiness guidance', async ({page}) => {
+  await page.setViewportSize({width: 1194, height: 834});
+  await openCanasta(page, ['Nora', 'Theo', 'Ruby', 'Priya', 'Felix', 'June']);
+
+  // Duplicate active target must not appear inside #score-entry-context.
+  await expect(page.locator('#score-entry-context')).toContainText(/Round 1 of 4/);
+  await expect(page.locator('#score-entry-context')).toContainText(/Meld minimum 50/);
+  await expect(page.locator('#score-entry-context')).not.toContainText(/Basic/);
+
+  const card1 = page.locator('.hf-team-card').nth(0);
+  const card2 = page.locator('.hf-team-card').nth(1);
+  await press(page, '500');
+  await press(page, '100');
+
+  // Toggle 2 teammates (Nora + Ruby) on Team 1 -> +200, then all 3 -> +300, then back to 2 -> +200.
+  await card1.locator('input[data-check="got22"][data-player="Nora"]').click();
+  await card1.locator('input[data-check="got22"][data-player="Ruby"]').click();
+  await expect(card1.locator('.hf-bonus-badge')).toHaveText('+200');
+  await expect(card1.locator('.hf-total-num')).toHaveText('800');
+  await card1.locator('input[data-check="got22"][data-player="Theo"]').click();
+  await expect(card1.locator('.hf-bonus-badge')).toHaveText('+300');
+  await expect(card1.locator('.hf-total-num')).toHaveText('900');
+  await card1.locator('input[data-check="got22"][data-player="Theo"]').click();
+  await expect(card1.locator('.hf-bonus-badge')).toHaveText('+200');
+
+  // Finish Team 2 completely while leaving Team 1 missing only Cards left -> explicit blocker note names Team 1.
+  await card2.locator('.hf-num[data-field="basic"]').click();
+  await press(page, '300');
+  await press(page, '50');
+  await card2.locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
+  await expect(page.locator('#score-entry-zero-note')).toContainText(/Enter Cards left · subtract \(or check Went out\) for Nora, Theo & Ruby to submit\./);
+  await expect(page.locator('#score-entry-zero-note')).not.toContainText(/remaining players will submit as 0/i);
+
+  // Enter Team 1 Cards left = 25 -> ready to submit!
+  await card1.locator('.hf-num[data-field="cardsLeft"]').click();
+  await press(page, '25');
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  await expect(page.locator('#score-entry-zero-note')).toBeHidden();
+  await submitEntry(page);
+  const game = await readGame(page);
+  expect(game.rounds[0].scores.Nora).toBe(775);
+  expect(game.rounds[0].scores.Theo).toBe(775);
+  expect(game.rounds[0].scores.Ruby).toBe(775);
+  expect(game.rounds[0].handFootParts.Nora.got22).toBe(true);
+  expect(game.rounds[0].handFootParts.Nora.got22Players).toEqual(['Nora', 'Ruby']);
+  expect(game.rounds[0].scores.Priya).toBe(450);
 });

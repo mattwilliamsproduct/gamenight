@@ -337,8 +337,8 @@
     try {
       var seated = document.querySelectorAll('#slice2-home .s2-seat').length;
       var nights = document.querySelectorAll('#slice2-home .s2-night').length;
-      var copy = document.getElementById('slice2-empty-table');
-      return seated === 0 && nights === 0 && !!copy;
+      var table = document.querySelector('#slice2-home .s2-home-table.s2-home-empty');
+      return seated === 0 && nights === 0 && !!table;
     } catch (error) {
       return false;
     }
@@ -347,15 +347,13 @@
   function paintEntry() {
     document.querySelectorAll('.bpg-try-demo-entry').forEach(function (node) { node.remove(); });
     if (active() || !emptyTable()) return;
-    var empty = document.getElementById('slice2-empty-table');
-    var host = empty || document.querySelector('#slice2-home .s2-home-table') || document.getElementById('slice2-home');
+    var host = document.querySelector('#slice2-home .s2-home-table.s2-home-empty') || document.querySelector('#slice2-home .s2-home-table') || document.getElementById('slice2-home');
     if (!host) return;
     var wrap = document.createElement('div');
     wrap.className = 'bpg-try-demo-entry';
     wrap.innerHTML = '<button type="button" class="s2-btn bpg-try-demo-start">Try a demo</button><p class="bpg-try-demo-entry-note">See a sample game night. Your data stays separate.</p>';
     wrap.querySelector('.bpg-try-demo-start').addEventListener('click', enter);
-    if (empty) empty.insertAdjacentElement('afterend', wrap);
-    else host.appendChild(wrap);
+    host.appendChild(wrap);
   }
 
   function paintSaveLabel() {

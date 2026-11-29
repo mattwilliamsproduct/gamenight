@@ -326,7 +326,7 @@ test('clean first start explains what to tap and writes no sample data', async (
   });
   await page.goto('/?wipe=1', {waitUntil: 'domcontentloaded'});
   await expect(page.locator('#home-screen')).not.toHaveClass(/hidden/);
-  await expect(page.locator('#slice2-empty-table')).toContainText(/Add a name to seat tonight's table/);
+  await expect(page.locator('#slice2-home .s2-home-table.s2-home-empty')).toBeVisible();
   await expect(page.locator('#slice2-home')).toContainText(/Add players, pick a game, then tap start/);
   await expect(page.locator('#slice2-home')).not.toContainText(/Try a sample night/i);
   await expect(page.locator('#slice2-start-btn')).toBeVisible();

@@ -562,7 +562,7 @@
             <div>
               <h2>Tonight's table</h2>
               ${emptyTable
-                ? `<p class="s2-sub" id="slice2-empty-table">Add a name to seat tonight's table. Then pick a game and tap Start.</p>`
+                ? ''
                 : dealer ? `<p class="s2-sub">${escapeHtml(dealer)} deals first</p>` : ''}
             </div>
           </div>

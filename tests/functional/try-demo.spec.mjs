@@ -114,7 +114,7 @@ test('direct ?demo=try opens a populated sample and never writes gn_*', async ({
 
 test('empty first-use and Settings About offer Try a demo', async ({page}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  await expect(page.locator('#slice2-empty-table')).toBeVisible();
+  await expect(page.locator('#slice2-home .s2-home-table.s2-home-empty')).toBeVisible();
   await expect(page.locator('.bpg-try-demo-start')).toBeVisible();
   await expect(page.locator('.bpg-try-demo-entry-note')).toContainText('Your data stays separate');
   const startFill = await page.locator('#slice2-start-btn').evaluate((el) => getComputedStyle(el).backgroundColor);

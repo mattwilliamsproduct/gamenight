@@ -82,10 +82,9 @@ async function entryProblems(page){
     });
     const helper=[...document.querySelectorAll('#score-entry-modal .hf-help')].map(el=>el.textContent.trim());
     if(!helper.includes('Card points before subtracting cards left.')) problems.push('missing count helper');
-    const checks=[...document.querySelectorAll('#score-entry-modal .hf-check span')].map(el=>el.textContent.trim());
-    ['Got the 22 · +100','Went out · +100'].forEach(label=>{
-      if(!checks.includes(label)) problems.push(`missing check ${label}`);
-    });
+    const checks=[...document.querySelectorAll('#score-entry-modal .hf-check span, #score-entry-modal .hf-bonus-title')].map(el=>el.textContent.trim());
+    if(!checks.some(label=>/^Got the 22 · \+100/.test(label))) problems.push('missing check Got the 22 · +100');
+    if(!checks.includes('Went out · +100')) problems.push('missing check Went out · +100');
     const boxes=[...document.querySelectorAll('#score-entry-modal .hf-check input[type="checkbox"]')];
     if(boxes.length<2) problems.push('missing real checkboxes');
     return problems;

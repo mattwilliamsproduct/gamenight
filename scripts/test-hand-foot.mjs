@@ -998,3 +998,38 @@ test('six-player Canasta uses two trios, swaps seat 3, and credits all three tea
   assert.deepEqual(renamed[0].members, ['Ann', 'Bo', 'Faith']);
   assert.equal(renamed[0].key, 'Ann, Bo & Faith');
 });
+
+test('per-player got22Players multiplies by 100, credits only those teammates, and stays backward compatible with legacy got22 boolean', () => {
+  const sides = HF.buildSides(['Nora', 'Theo', 'Ruby', 'Priya', 'Felix', 'June'], 'teams');
+  assert.equal(HF.roundScore({ basic: 500, count: 100, got22Players: [], wentOut: false, cardsLeft: 20 }), 580);
+  assert.equal(HF.roundScore({ basic: 500, count: 100, got22Players: ['Nora'], wentOut: false, cardsLeft: 20 }), 680);
+  assert.equal(HF.roundScore({ basic: 500, count: 100, got22Players: ['Nora', 'Ruby'], wentOut: false, cardsLeft: 20 }), 780);
+  assert.equal(HF.roundScore({ basic: 500, count: 100, got22Players: ['Nora', 'Theo', 'Ruby'], wentOut: true, cardsLeft: 0 }), 1000);
+  // Legacy boolean without got22Players still adds +100.
+  assert.equal(HF.roundScore({ basic: 500, count: 100, got22: true, wentOut: false, cardsLeft: 20 }), 680);
+
+  const settled = HF.settleBasicRound({
+    [sides[0].key]: { basic: 500, count: 100, got22Players: ['Nora', 'Ruby'], wentOut: true, cardsLeft: 30 },
+    [sides[1].key]: { basic: 300, count: 50, got22Players: [], wentOut: false, cardsLeft: 20 }
+  });
+  const round = HF.persistTeamRound(1, settled, sides);
+  assert.equal(round.scores.Nora, 900);
+  assert.equal(round.scores.Theo, 900);
+  assert.equal(round.scores.Ruby, 900);
+  assert.equal(round.handFootParts.Nora.got22, true);
+  assert.deepEqual(round.handFootParts.Nora.got22Players, ['Nora', 'Ruby']);
+  assert.equal(round.handFootParts.Priya.got22, false);
+  assert.deepEqual(round.handFootParts.Priya.got22Players, []);
+
+  const match = {
+    game: 'Hand and Foot',
+    handFoot: { format: 'teams', sides },
+    originalRoster: ['Nora', 'Theo', 'Ruby', 'Priya', 'Felix', 'June'],
+    rounds: [round],
+    totals: { Nora: 900, Theo: 900, Ruby: 900, Priya: 330, Felix: 330, June: 330 }
+  };
+  assert.equal(HF.playerEventTotals([match], 'Nora').got22, 1);
+  assert.equal(HF.playerEventTotals([match], 'Ruby').got22, 1);
+  assert.equal(HF.playerEventTotals([match], 'Theo').got22, 0);
+  assert.equal(HF.playerEventTotals([match], 'Priya').got22, 0);
+});

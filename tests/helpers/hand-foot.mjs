@@ -99,6 +99,7 @@ function normalizeBasic(raw){
     count:raw.count==null?'0':String(raw.count),
     cardsLeft:raw.cardsLeft==null?'0':String(raw.cardsLeft),
     got22:!!raw.got22,
+    got22Players:Array.isArray(raw.got22Players)?raw.got22Players.slice():null,
     wentOut:!!raw.wentOut
   };
 }
@@ -115,7 +116,13 @@ export async function typeRound(page, sides){
     await pressTokens(page, side.basic);
     await pressTokens(page, side.count);
     const card=page.locator('#score-entry-modal .hf-team-card.is-active');
-    if(side.got22) await card.locator('input[data-check="got22"]').click();
+    if(side.got22Players){
+      for(const name of side.got22Players){
+        await card.locator(`input[data-check="got22"][data-player="${name}"]`).click();
+      }
+    } else if(side.got22){
+      await card.locator('input[data-check="got22"]').first().click();
+    }
     if(side.wentOut){
       await card.locator('input[data-check="wentOut"]').click();
       await page.evaluate(()=>scoreEntryNext());

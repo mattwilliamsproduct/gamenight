@@ -10,9 +10,9 @@ test.use({serviceWorkers: 'block'});
 const FIELDS = [
   ['Basic', '.hf-num[data-field="basic"]'],
   ['Count', '.hf-num[data-field="count"]'],
-  ['Got the 22', 'label.hf-check:has(input[data-check="got22"])'],
-  ['Went out', 'label.hf-check:has(input[data-check="wentOut"])'],
-  ['Cards left', '.hf-num[data-field="cardsLeft"]']
+  ['Cards left', '.hf-num[data-field="cardsLeft"]'],
+  ['Got the 22', '.hf-got22-box, label.hf-check:has(input[data-check="got22"])'],
+  ['Went out', 'label.hf-check:has(input[data-check="wentOut"])']
 ];
 
 async function placement(page, selector) {
@@ -53,7 +53,7 @@ test.beforeEach(async ({page}) => {
 test('phone Canasta: every field scrolls fully into view above the pinned keypad', async ({page}) => {
   const scroller = page.locator('#score-entry-rows');
   for (const [name, selector] of FIELDS) {
-    await page.locator(`.hf-team-card.is-active ${selector}`).scrollIntoViewIfNeeded();
+    await page.locator(`.hf-team-card.is-active ${selector}`).first().scrollIntoViewIfNeeded();
     const spot = await placement(page, selector);
     expect(spot.inside, `${name} can be scrolled fully into the card: ${JSON.stringify(spot)}`).toBe(true);
     expect(spot.aboveKeypad, `${name} is not under the keypad: ${JSON.stringify(spot)}`).toBe(true);

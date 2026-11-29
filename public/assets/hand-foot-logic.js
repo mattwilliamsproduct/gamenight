@@ -141,6 +141,26 @@
     return value === true || value === 'true' || value === 1 || value === '1';
   }
 
+  function cleanGot22Players(raw) {
+    if (!Array.isArray(raw)) return null;
+    const seen = new Set();
+    const out = [];
+    raw.forEach(function (name) {
+      const text = typeof name === 'string' ? name.trim() : '';
+      if (!text || seen.has(text)) return;
+      seen.add(text);
+      out.push(text);
+    });
+    return out;
+  }
+
+  function got22Count(parts) {
+    if (!parts || typeof parts !== 'object') return 0;
+    const list = cleanGot22Players(parts.got22Players);
+    if (list !== null) return list.length;
+    return flagOn(parts.got22) ? 1 : 0;
+  }
+
   // Typed Basic + Count is a new round. Older shapes keep their own formulas.
   function usesBasicCount(parts) {
     if (!parts || typeof parts !== 'object' || Array.isArray(parts)) return false;
@@ -149,7 +169,7 @@
       return Object.prototype.hasOwnProperty.call(parts, key);
     })) return false;
     if (parts.legacy) return false;
-    return ['basic', 'count', 'got22', 'wentOut'].some(function (key) {
+    return ['basic', 'count', 'got22', 'got22Players', 'wentOut'].some(function (key) {
       return Object.prototype.hasOwnProperty.call(parts, key);
     });
   }
@@ -176,7 +196,7 @@
   function basicCountScore(parts) {
     const basic = parsePart(parts && parts.basic, false);
     const count = parsePart(parts && parts.count, false);
-    const got = flagOn(parts && parts.got22) ? 100 : 0;
+    const got = got22Count(parts) * 100;
     const out = flagOn(parts && parts.wentOut) ? 100 : 0;
     return basic + count + got + out - basicCardsLeft(parts);
   }
@@ -350,13 +370,15 @@
     if (usesBasicCount(parts)) {
       const went = flagOn(parts.wentOut);
       const left = acceptCardsLeft(went ? 0 : parts.cardsLeft);
+      const players22 = cleanGot22Players(parts.got22Players);
       const storedBasic = {
         basic: parsePart(parts.basic, false),
         count: parsePart(parts.count, false),
-        got22: flagOn(parts.got22),
+        got22: players22 !== null ? players22.length > 0 : flagOn(parts.got22),
         wentOut: went,
         cardsLeft: went ? 0 : (left.ok ? left.value : 0)
       };
+      if (players22 !== null) storedBasic.got22Players = players22;
       storedBasic.roundScore = basicCountScore(storedBasic);
       return storedBasic;
     }
@@ -730,11 +752,15 @@
     return { config: { format: config.format, sides: uniqueSides }, keyMap: keyMap };
   }
 
-  function eventDelta(parts) {
+  function eventDelta(parts, playerName) {
     if (!parts || typeof parts !== 'object') return {got22: 0, wentOut: 0, cardsLeft: 0};
     if (usesBasicCount(parts)) {
+      const players22 = cleanGot22Players(parts.got22Players);
+      const got22 = players22 !== null
+        ? (playerName ? (players22.indexOf(playerName) !== -1 ? 1 : 0) : players22.length)
+        : (flagOn(parts.got22) ? 1 : 0);
       return {
-        got22: flagOn(parts.got22) ? 1 : 0,
+        got22: got22,
         wentOut: flagOn(parts.wentOut) ? 1 : 0,
         cardsLeft: basicCardsLeft(parts)
       };
@@ -754,7 +780,7 @@
         keys.forEach(function (key) {
           const parts = round.handFootParts && round.handFootParts[key];
           if (!parts) return;
-          const delta = eventDelta(parts);
+          const delta = eventDelta(parts, playerName);
           totals.got22 += delta.got22;
           totals.wentOut += delta.wentOut;
           totals.cardsLeft += delta.cardsLeft;
@@ -820,6 +846,7 @@
     swapPairMember,
     swapTeamMember: swapPairMember,
     parsePart,
+    got22Count,
     usesBasicCount,
     acceptCardsLeft,
     basicCountScore,

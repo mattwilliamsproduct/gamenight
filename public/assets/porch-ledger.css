@@ -5414,3 +5414,439 @@ html.porch-ledger.slice2-tv #hall-of-fame-view .s2-segment .s2-btn.is-on {
   color: var(--ledger-teal-deep) !important;
   box-shadow: none !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Pre-Launch Polish Batch (PR #91)
+   - Canasta three-zone cards, white numeric input wells, per-player 22 pills,
+     bold Round total bar, muted disabled Submit CTA
+   - Unified score-entry header hierarchy (compact title + prominent rule pill)
+   - Inline footer zero-note / Canasta readiness prompt
+   - "Skipped" fit fix, Home bottom warm-parchment demo card,
+     larger Canasta R1-R4 pills, tighter PLAYER -> TOTAL gap
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* P2: Unified Score-Entry Header Hierarchy */
+html.porch-ledger.slice2-tv #score-entry-modal .score-entry-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal #score-entry-game {
+  font-family: var(--ledger-type-text) !important;
+  font-size: clamp(0.84rem, 1vw, 0.96rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--ledger-muted) !important;
+  line-height: 1.15 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal #score-entry-context {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0 !important;
+  font-family: var(--ledger-type-display) !important;
+  font-size: clamp(1.25rem, 1.9vw, 1.72rem) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.2 !important;
+  color: var(--ledger-ink) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .se-context-main {
+  color: var(--ledger-ink);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .se-context-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .se-context-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16em 0.62em;
+  border-radius: 999px;
+  background: var(--ledger-teal-deep);
+  color: #fffaf3;
+  font-family: var(--ledger-type-text);
+  font-size: 0.6em;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .se-context-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14em 0.56em;
+  border-radius: 999px;
+  background: var(--ledger-paper-2);
+  border: 1px solid var(--ledger-line);
+  color: var(--ledger-muted);
+  font-family: var(--ledger-type-text);
+  font-size: 0.55em;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* P2: Score-Entry Zero-Note & Canasta Readiness Prompt Inside Bottom Action Bar */
+html.porch-ledger.slice2-tv #score-entry-modal .bp-match-actions {
+  align-items: center !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal .bp-match-actions > #score-entry-zero-note {
+  margin: 0 auto 0 0 !important;
+  padding: 0.38rem 0.75rem !important;
+  max-width: min(36rem, 55%);
+  text-align: left !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: var(--ledger-ink-soft) !important;
+  background: var(--ledger-paper-2) !important;
+  border: 1px solid var(--ledger-line) !important;
+  border-radius: 0.65rem !important;
+}
+
+/* P1: Clearly Muted Disabled Submit Button */
+html.porch-ledger.slice2-tv #score-entry-modal #score-entry-primary-btn:disabled,
+html.porch-ledger.slice2-tv #score-entry-modal #score-entry-primary-btn[disabled] {
+  background: #e9e0d1 !important;
+  background-image: none !important;
+  border: 1.5px solid #d5c6b0 !important;
+  color: #7c7265 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+  opacity: 0.92 !important;
+  transform: none !important;
+}
+
+/* P2: Fix "Skipped" Text Overflow Inside Score Box */
+html.porch-ledger.slice2-tv #score-entry-modal .score-entry-row.is-skipped .score-entry-value {
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  padding-inline: 0.25rem !important;
+  letter-spacing: 0 !important;
+}
+
+/* P1: Canasta Three-Zone Card Hierarchy, White Numeric Wells & Per-Player 22 Pills */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem !important;
+  padding: 0.85rem !important;
+  background: #f8f2e7 !important;
+  border: 1.5px solid #dfd2be !important;
+  border-radius: 18px !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card.is-active {
+  background: #f4faf7 !important;
+  border-color: var(--ledger-teal) !important;
+  box-shadow: 0 0 0 1px var(--ledger-teal), 0 10px 24px -18px rgba(12, 92, 84, 0.35) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-zone-bonuses {
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(92, 62, 36, 0.14);
+}
+
+/* Zone 1: Crisp Inset White Numeric Input Wells */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num {
+  background: #ffffff !important;
+  border: 1.5px solid #c9bba6 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 2px rgba(26, 20, 15, 0.06) !important;
+  padding: 0.5rem 0.72rem !important;
+  text-align: left;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num:hover:not(:disabled) {
+  border-color: #9e8d74 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active {
+  background: #ffffff !important;
+  border: 2px solid var(--ledger-teal) !important;
+  box-shadow: 0 0 0 3px rgba(17, 120, 108, 0.18), inset 0 1px 2px rgba(17, 120, 108, 0.08) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num .hf-field-value {
+  font-family: var(--ledger-type-text) !important;
+  font-size: 1.4rem !important;
+  font-weight: 800 !important;
+  color: var(--ledger-ink) !important;
+  line-height: 1.15 !important;
+  min-height: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num .hf-field-value.hf-blank:empty::before {
+  content: "0";
+  color: var(--ledger-muted);
+  opacity: 0.34;
+  font-weight: 700;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num .hf-help {
+  font-size: 0.76rem !important;
+  line-height: 1.25 !important;
+  color: var(--ledger-muted) !important;
+  margin-top: 0.18rem !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.is-went-out-locked,
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num[data-field="cardsLeft"][disabled] {
+  background: #eee6d8 !important;
+  border: 1.5px dashed #c7b9a4 !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 0.88 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num .hf-locked-val {
+  font-size: 1rem !important;
+  font-weight: 800 !important;
+  color: var(--ledger-muted) !important;
+}
+
+/* Zone 2: Distinct Bonus Toggles & Per-Player Got the 22 Pills */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-box,
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-toggle {
+  background: #f2eadc !important;
+  border: 1px solid #dfd2be !important;
+  border-radius: 12px !important;
+  padding: 0.5rem 0.72rem !important;
+  box-shadow: none !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-box.is-on,
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-toggle.is-on {
+  background: #e5f3ef !important;
+  border-color: var(--ledger-teal) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ledger-ink-soft);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ledger-teal-deep);
+  color: #fffaf3;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 44px !important;
+  padding: 0.35rem 0.72rem !important;
+  border-radius: 999px !important;
+  background: #fffdf8 !important;
+  border: 1.5px solid #cbbca6 !important;
+  color: var(--ledger-ink) !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  width: auto !important;
+  flex: 1 1 auto;
+  justify-content: center;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-pill input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  accent-color: var(--ledger-teal-deep);
+  flex-shrink: 0;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-pill.is-on {
+  background: var(--ledger-teal-deep) !important;
+  border-color: var(--ledger-teal-deep) !important;
+  color: #fffaf3 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-pill.is-on input[type="checkbox"] {
+  accent-color: #fffaf3;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-bonus-toggle {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  color: var(--ledger-ink) !important;
+  cursor: pointer;
+}
+
+/* Zone 3: Read-only Round Total Bar */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total {
+  margin-top: auto;
+  padding: 0.6rem 0.8rem !important;
+  border-radius: 12px !important;
+  background: #ede4d5 !important;
+  border: 1px solid #d9cab2 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total[data-ready="1"] {
+  background: #e1f2ec !important;
+  border: 1.5px solid var(--ledger-teal) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ledger-ink-soft);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total[data-ready="1"] .hf-total-label {
+  color: var(--ledger-teal-deep);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total-num {
+  font-family: var(--ledger-type-text) !important;
+  font-size: clamp(1.35rem, 1.9vw, 1.65rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  color: var(--ledger-ink) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total[data-ready="1"] .hf-total-num {
+  color: var(--ledger-teal-deep) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total-state {
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  color: var(--ledger-muted) !important;
+  line-height: 1.28 !important;
+}
+
+/* P2: Home Empty-State Sidebar Warm-Parchment Try a Demo Card at Bottom */
+html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-entry {
+  margin-top: auto !important;
+  padding: 0.85rem 0.95rem !important;
+  border-radius: 14px !important;
+  background: var(--ledger-paper-2) !important;
+  border: 1px solid var(--ledger-line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 0.45rem !important;
+}
+
+html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-entry .bpg-try-demo-start {
+  background: var(--ledger-paper) !important;
+  border: 1.5px solid var(--ledger-line) !important;
+  color: var(--ledger-ink) !important;
+}
+
+/* P2: Larger Canasta R1-R4 Round-Score Pills & Readable MELD Header */
+@media (min-width: 761px) {
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture#scorecard-capture .score-cell-stack .score-cell-input[id^="score-past-"] {
+    font-size: clamp(1.0625rem, 1.35vw, 1.2rem) !important;
+    font-weight: 800 !important;
+    min-width: 4.5rem !important;
+    height: auto !important;
+    min-height: 2.65rem !important;
+    padding: 0.35rem 0.85rem !important;
+    border-radius: 12px !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture th.scorecard-round-th {
+    font-size: 0.95rem !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture .hf-meld-hint {
+    font-size: 0.85rem !important;
+    font-weight: 800 !important;
+    color: var(--ledger-teal-deep) !important;
+  }
+
+  /* P2: Bring TOTAL closer to the player/team name on wide rows */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture:has(#scorecard-body tr:nth-child(2):last-child) .scorecard-col-player {
+    width: clamp(15.5rem, 23vw, 22rem) !important;
+    min-width: 14rem !important;
+    max-width: 23rem !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture th.scorecard-col-total,
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture td.scorecard-col-total {
+    width: clamp(6.5rem, 10vw, 8.5rem) !important;
+    max-width: 9rem !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now .scorecard-col-player {
+    width: clamp(14rem, 22vw, 21rem) !important;
+    max-width: 22rem !important;
+  }
+}
