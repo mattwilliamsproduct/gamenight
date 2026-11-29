@@ -5846,7 +5846,7 @@ html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-
   }
 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture.scorecard-flex-now .scorecard-col-player {
-    width: clamp(14rem, 22vw, 21rem) !important;
+    width: clamp(15.5rem, 23vw, 21rem) !important;
     max-width: 22rem !important;
   }
 }
@@ -5938,18 +5938,6 @@ html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain .score-entry-cu
   html.porch-ledger.slice2-tv #score-entry-modal .se-context-pill {
     font-size: 0.64em !important;
     padding: 0.2em 0.72em !important;
-  }
-
-  /* Tighten PLAYER -> TOTAL gap consistently across ALL scoreboards */
-  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture .scorecard-col-player {
-    width: clamp(13.5rem, 22vw, 20.5rem) !important;
-    max-width: 21rem !important;
-  }
-
-  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture th.scorecard-col-total,
-  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture td.scorecard-col-total {
-    width: clamp(5.5rem, 9vw, 7.5rem) !important;
-    max-width: 8rem !important;
   }
 
   /* Center post-submit toast horizontally on tablet/desktop */

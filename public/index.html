@@ -18883,8 +18883,10 @@ ${isDealer
       : Math.min(colMax, Math.max(26, rawCol>=colFloor ? rawCol : rawCol));
     // Fixed-layout tables give the remaining width to the first auto column.
     // With a short round history, let Now take that width and cap Player near Total.
-    if(!handFoot&&nowPresent&&wide&&leadForFit+nowForFit+visible.length*Math.floor(col)+120<wrap.clientWidth){
-      const playerWidth=Math.min(400, Math.max(320, Math.round(wrap.clientWidth*0.28)));
+    if(!handFoot&&nowPresent&&tablet&&leadForFit+nowForFit+visible.length*Math.floor(col)+120<wrap.clientWidth){
+      const playerWidth=wide
+        ? Math.min(400, Math.max(320, Math.round(wrap.clientWidth*0.28)))
+        : Math.min(340, Math.max(286, Math.round(wrap.clientWidth*0.28)));
       table.querySelectorAll('.scorecard-col-player').forEach(el=>el.style.setProperty('width',`${playerWidth}px`,'important'));
       host.classList.add('scorecard-flex-now');
     }
