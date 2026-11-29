@@ -5850,3 +5850,116 @@ html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-
     max-width: 22rem !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Final Pre-Launch Polish (PR #91)
+   - Canasta keypad 00 button (2-col 0 + 1-col 00), popping ROUND TOTAL bar
+   - Standard score-entry tucked Current: X subtitle under player name
+   - Slightly larger tablet/desktop score-entry header + rule pill
+   - Consistent PLAYER -> TOTAL proximity across all scoreboards
+   - Centered post-submit toast on tablet/desktop
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Canasta-only 00 button beside 2-column 0 key */
+html.porch-ledger.slice2-tv #score-entry-modal:not(.hf-basic-entry) #score-entry-key-00 {
+  display: none !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #score-entry-key-0 {
+  grid-column: 1 / span 2 !important;
+  grid-row: 4 !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #score-entry-key-00:not(.hidden) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  grid-column: 3 !important;
+  grid-row: 4 !important;
+}
+
+/* Stronger visual pop for Canasta ROUND TOTAL footer bar */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total {
+  border-top: 2px solid #cfc0a8 !important;
+  background: #eae0ce !important;
+  padding: 0.65rem 0.85rem !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total[data-ready="1"] {
+  background: #d7efe6 !important;
+  border: 1.5px solid var(--ledger-teal) !important;
+  border-top: 2.5px solid var(--ledger-teal-deep) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 12px -8px rgba(12, 92, 84, 0.35);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total-num {
+  font-size: clamp(1.5rem, 2.05vw, 1.85rem) !important;
+  font-weight: 900 !important;
+}
+
+/* Single-line Canasta readiness note to the left of Cancel */
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .bp-match-actions > #score-entry-zero-note {
+  max-width: min(38rem, 60%) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Declutter Total in standard score-entry rows: tuck Current: X under player name */
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain .score-entry-player-card {
+  grid-template-columns: auto minmax(0, 1fr) !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain .score-entry-current-total {
+  margin-top: 0.08rem;
+  padding-left: 1.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ledger-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain .score-entry-current-total {
+    font-size: 0.72rem;
+    padding-left: 1.25rem;
+  }
+}
+
+/* Slightly larger operational score-entry header + rule pill on tablet/desktop */
+@media (min-width: 761px) {
+  html.porch-ledger.slice2-tv #score-entry-modal #score-entry-context {
+    font-size: clamp(1.42rem, 2.15vw, 1.95rem) !important;
+    gap: 0.4rem 0.6rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal .se-context-pill {
+    font-size: 0.64em !important;
+    padding: 0.2em 0.72em !important;
+  }
+
+  /* Tighten PLAYER -> TOTAL gap consistently across ALL scoreboards */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture .scorecard-col-player {
+    width: clamp(13.5rem, 22vw, 20.5rem) !important;
+    max-width: 21rem !important;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture th.scorecard-col-total,
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen:not([data-game="Hand and Foot"]) #scorecard-capture td.scorecard-col-total {
+    width: clamp(5.5rem, 9vw, 7.5rem) !important;
+    max-width: 8rem !important;
+  }
+
+  /* Center post-submit toast horizontally on tablet/desktop */
+  html.porch-ledger.slice2-tv #toast-container,
+  html.porch-ledger.slice2-tv #toast-container.toast-parked-clear {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    max-width: min(40rem, 90vw) !important;
+    align-items: center !important;
+  }
+}

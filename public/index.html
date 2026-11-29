@@ -10864,6 +10864,7 @@ button.dealer-name-indicator .dealer-player-label {
               <button type="button" id="score-entry-next-btn" onclick="scoreEntryNext()" class="score-entry-key next">Next</button>
               <button type="button" id="score-entry-skip-slot" onclick="scoreEntrySkip()" class="score-entry-key" aria-label="Skip">Skip</button>
               <button type="button" id="score-entry-key-0" onclick="scoreEntryKey('0')" class="score-entry-key">0</button>
+              <button type="button" id="score-entry-key-00" onclick="scoreEntryKey('00')" class="score-entry-key score-entry-key-00 hidden" aria-label="Double zero"></button>
             </div>
           </div>
         </div>
@@ -11934,6 +11935,11 @@ button.dealer-name-indicator .dealer-player-label {
     currentGame = JSON.parse(localStorage.getItem(gnKey('gn_current')));
     if (currentGame && (!currentGame.name || !Array.isArray(currentGame.originalRoster))) currentGame=null;
     if (currentGame?.name==='Rook' && currentGame.rookPhase==='bidding') currentGame.rookPhase='bidSetup';
+    if (currentGame?.name==='Hand and Foot' && (!currentGame.handFoot || !Array.isArray(currentGame.handFoot.sides) || !currentGame.handFoot.sides.length)) {
+      const api=handFootApi();
+      const sides=api?api.buildSides(currentGame.originalRoster, 'singles'):(currentGame.originalRoster||[]).map(p=>({key:p,members:[p]}));
+      currentGame.handFoot={format:'singles', sides};
+    }
   } catch(e){ currentGame=null; }
   loadHistoryReview();
 
@@ -17671,8 +17677,14 @@ ${isDealer
       currentGame.rookOppTeamPointsDraft=g.rookOppTeamPointsDraft;
       currentGame.rookBidAmountDraft=g.rookBidAmountDraft;
     }
-    if(g.game==='Hand and Foot'&&g.handFoot){
-      currentGame.handFoot=cloneHandFoot(g.handFoot);
+    if(g.game==='Hand and Foot'){
+      if(g.handFoot&&Array.isArray(g.handFoot.sides)&&g.handFoot.sides.length){
+        currentGame.handFoot=cloneHandFoot(g.handFoot);
+      } else {
+        const api=handFootApi();
+        const sides=api?api.buildSides(currentGame.originalRoster, 'singles'):(currentGame.originalRoster||[]).map(p=>({key:p,members:[p]}));
+        currentGame.handFoot={format:'singles', sides};
+      }
       const members=(currentGame.handFoot.sides||[]).flatMap(side=>side.members||[]);
       members.forEach(p=>{ if(p&&!players.includes(p))players.push(p); if(p&&!allPlayers.includes(p))allPlayers.push(p); });
     } else {
@@ -17686,6 +17698,11 @@ ${isDealer
     if(!confirm(`Mark ${player} left early? Their scores stay. They leave the rest of this match and cannot win it.`))return;
     if(!currentGame.retired)currentGame.retired=[];
     if(!currentGame.retired.includes(player))currentGame.retired.push(player);
+    if(isBidTrickGame(currentGame)&&getBidTrickPhase(currentGame)==='scoring'){
+      if(currentGame.name==='Wizard') currentGame.wizardPhase='bidding';
+      if(isEight18Game(currentGame)) currentGame.eight18Phase='bidding';
+      currentGame.currentScoreDrafts={};
+    }
     addAuditEntry('Headed ashore', `${player} left the match early`);
     haptic([50, 50, 50]);
     toast(`🌴 ${player} headed back to shore`, 'warning');
@@ -19917,20 +19934,20 @@ ${isDealer
     });
     if(onlyCardsLeft.length===missing.length){
       const who=onlyCardsLeft.map(s=>handFootSideLabel(s)).join(' & ');
-      return `Enter Cards left · subtract (or check Went out) for ${who} to submit.`;
+      return `Fill Cards left (or Went out) for ${who}.`;
     }
     const first=missing[0];
     const e=state.values?.[first];
     if(e&&e.shape==='saved'){
-      return 'Tap Edit total and enter a new round total to save.';
+      return 'Tap Edit total to update this round.';
     }
     const need=[];
     if(!e?.confirmed?.basic) need.push('Basic');
     if(!e?.confirmed?.count) need.push('Count');
-    if(!e?.wentOut&&!e?.confirmed?.cardsLeft) need.push('Cards left · subtract (or check Went out)');
+    if(!e?.wentOut&&!e?.confirmed?.cardsLeft) need.push('Cards left (or Went out)');
     const who=missing.length===1?handFootSideLabel(first):(sides.length>1&&handFootMembersOf(currentGame, first).length>1?'each team':'each player');
-    const list=need.length>1?`${need.slice(0,-1).join(', ')} and ${need[need.length-1]}`:(need[0]||'scores');
-    return `Enter ${list} for ${who} to submit.`;
+    const list=need.length>1?`${need.slice(0,-1).join(', ')} & ${need[need.length-1]}`:(need[0]||'scores');
+    return `Fill ${list} for ${who}.`;
   }
   function handFootEquation(math){
     return handFootLiveLine(math);
@@ -20471,6 +20488,7 @@ ${isDealer
         zeroNote.textContent=prompt;
         zeroNote.classList.toggle('hidden', !prompt);
       }
+      syncScoreEntryPad();
       return;
     }
     const entered=getScoreEntryEnteredCount();
@@ -20542,10 +20560,15 @@ ${isDealer
     const skip=document.getElementById('score-entry-skip-slot');
     const next=document.getElementById('score-entry-next-btn');
     const del=document.getElementById('score-entry-delete-key');
+    const btn00=document.getElementById('score-entry-key-00');
     const bidTrick=isScoreEntryBidMode(mode)||isScoreEntryTrickMode(mode);
     modal?.classList.toggle('score-entry-bidlike', bidTrick&&!handFoot);
     modal?.classList.toggle('score-entry-trick-entry', isScoreEntryTrickMode(mode)&&!handFoot);
-    if(del) del.textContent=(plain||bidTrick)?'Delete':'⌫';
+    if(del) del.textContent=(plain||bidTrick||handFoot)?'Delete':'⌫';
+    if(btn00){
+      btn00.classList.toggle('hidden', !handFoot);
+      btn00.textContent=handFoot?'00':'';
+    }
     if(skip){
       skip.textContent='Skip';
       skip.setAttribute('aria-label','Skip');
@@ -20851,8 +20874,15 @@ ${isDealer
       const entryStatus=scoreEntryStatusFor(p);
       const isComplete=entryStatus.state==='confirmed';
       const hasContext=isScoreEntryTrickMode(mode);
+      const plainRow=scoreEntryUsesPlainPad(mode);
       const context=hasContext
         ? `<div class="score-entry-context score-entry-stat"><div class="score-entry-meta-label">Bid</div><div class="score-entry-meta-value" style="color:var(--blue);">${bid}</div></div>`
+        : '';
+      const totalBlock=plainRow
+        ? ''
+        : `<div class="score-entry-stat score-entry-total"><div class="score-entry-meta-label">Total</div><div class="score-entry-meta-value">${currentGame.totals[p]??0}</div></div>`;
+      const currentSub=plainRow
+        ? `<div class="score-entry-current-total">Current: ${currentGame.totals[p]??0}</div>`
         : '';
       return `<button type="button" id="score-entry-row-${safe}" onclick="selectScoreEntryPlayer(${idx})" class="score-entry-row ${hasContext?'has-context':'no-context'} ${active?'active':''} ${isDealer?'is-dealer':''} ${scoreEntryRowStateClass(entryStatus.state)}" aria-label="${escapeHtml(`${active?'Up now: ':''}${p}${isDealer?', dealer':''}, total ${currentGame.totals[p]??0}, ${mode.valueLabel.toLowerCase()} ${entryStatus.label}`)}">
         <div class="score-entry-player-card">
@@ -20865,8 +20895,9 @@ ${isDealer
               ${isDealer?'<span class="score-entry-dealer-badge">Dealer</span>':''}
               <span class="score-entry-comeback-slot">${previewComebackForEntry(p, values[p])}</span>
             </div>
+            ${currentSub}
           </div>
-          <div class="score-entry-stat score-entry-total"><div class="score-entry-meta-label">Total</div><div class="score-entry-meta-value">${currentGame.totals[p]??0}</div></div>
+          ${totalBlock}
           ${context}
         </div>
         <div class="score-entry-input-cell" data-entry-state="${entryStatus.state}"><div id="score-entry-value-${safe}" class="score-entry-value${isComplete?' is-confirmed-value':''}" role="text" aria-label="${escapeHtml(`${mode.valueLabel}: ${entryStatus.label}`)}">${values[p]!==''?values[p]:''}</div><div id="score-entry-status-${safe}" class="score-entry-confirm-status" data-entry-state="${entryStatus.state}" aria-hidden="true">${escapeHtml(entryStatus.label)}</div></div>
@@ -21302,7 +21333,18 @@ ${isDealer
     else if(v==='-'){
       if(!allowMinus) return false;
       c=c.startsWith('-')?c.slice(1):(c?'-'+c:'-');
-    } else if(v==='00') return false;
+    } else if(v==='00'){
+      if(c===''||c==='-'||c==='0'||c==='-0'){
+        c=c.startsWith('-')?'-0':'0';
+      } else {
+        const next=c+'00';
+        if(String(next).replace(/\D/g,'').length>4){
+          showScoreEntryError('Canasta scores stop at 9,999.');
+          return false;
+        }
+        c=next;
+      }
+    }
     else if((c==='0'||c==='-0')&&v!=='0') c=(c.startsWith('-')?'-':'')+v;
     else {
       const next=c+String(v);
@@ -21325,7 +21367,8 @@ ${isDealer
     if(entry.shape==='saved'){
       if(entry.edit!=='total') return;
       if(handFootTypeInto(entry, 'total', v, true)){
-        entry.totalConfirmed=false;
+        const rawTotal=entry.total;
+        entry.totalConfirmed=(rawTotal!==''&&rawTotal!=null&&rawTotal!=='-');
         state.typedSinceAdvance=true;
         state.activeField='total';
         renderHandFootScoreEntryRows();
@@ -21340,7 +21383,8 @@ ${isDealer
     }
     const allowMinus=field==='basic'||field==='count';
     if(handFootTypeInto(entry, field, v, allowMinus)){
-      if(entry.confirmed) entry.confirmed[field]=false;
+      const raw=entry[field];
+      if(entry.confirmed) entry.confirmed[field]=(raw!==''&&raw!=null&&raw!=='-');
       state.typedSinceAdvance=true;
       renderHandFootScoreEntryRows();
     }

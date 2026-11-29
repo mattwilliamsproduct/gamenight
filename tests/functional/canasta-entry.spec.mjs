@@ -108,7 +108,8 @@ test('a confirmed zero can submit and a blank cannot', async ({page}) => {
   await page.evaluate(() => scoreEntryNext());
   await press(page, '0');
   await press(page, '0');
-  await press(page, '0');
+  // Typing the final team's last valid value unlocks Submit immediately without an extra Next tap.
+  await page.evaluate(() => scoreEntryKey('0'));
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await submitEntry(page);
   const game = await readGame(page);
@@ -462,7 +463,12 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
 
   const card1 = page.locator('.hf-team-card').nth(0);
   const card2 = page.locator('.hf-team-card').nth(1);
-  await press(page, '500');
+  // Canasta keypad includes a dedicated 00 key for fast 100s entry (5 + 00 = 500).
+  await expect(page.locator('#score-entry-key-00')).toBeVisible();
+  await expect(page.locator('#score-entry-key-00')).toHaveText('00');
+  await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
+  await page.locator('#score-entry-key-00').click();
+  await page.locator('#score-entry-next-btn').click();
   await press(page, '100');
 
   // Toggle 2 teammates (Nora + Ruby) on Team 1 -> +200, then all 3 -> +300, then back to 2 -> +200.
@@ -482,12 +488,13 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await press(page, '50');
   await card2.locator('input[data-check="wentOut"]').click();
   await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
-  await expect(page.locator('#score-entry-zero-note')).toContainText(/Enter Cards left · subtract \(or check Went out\) for Nora, Theo & Ruby to submit\./);
+  await expect(page.locator('#score-entry-zero-note')).toContainText(/Fill Cards left \(or Went out\) for Nora, Theo & Ruby\./);
   await expect(page.locator('#score-entry-zero-note')).not.toContainText(/remaining players will submit as 0/i);
 
-  // Enter Team 1 Cards left = 25 -> ready to submit!
+  // Typing Team 1 Cards left = 25 unlocks Submit immediately without an extra Next tap!
   await card1.locator('.hf-num[data-field="cardsLeft"]').click();
-  await press(page, '25');
+  await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^2$/}).click();
+  await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await expect(page.locator('#score-entry-zero-note')).toBeHidden();
   await submitEntry(page);
