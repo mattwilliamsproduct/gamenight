@@ -80,8 +80,8 @@ async function entryProblems(page){
     ['Basic','Count','Cards left · subtract'].forEach(label=>{
       if(!labels.includes(label)) problems.push(`missing label ${label}`);
     });
-    const helper=[...document.querySelectorAll('#score-entry-modal .hf-help')].map(el=>el.textContent.trim());
-    if(!helper.includes('Card points before subtracting cards left.')) problems.push('missing count helper');
+    const helper=[...document.querySelectorAll('#score-entry-modal .hf-help')].map(el=>el.textContent.trim()).filter(Boolean);
+    if(!helper.some(text=>/Red 3s, clean, dirty, and sevens\.|Card points before subtracting cards left\.|Card points still in hand/.test(text))) problems.push('missing contextual keypad helper');
     const checks=[...document.querySelectorAll('#score-entry-modal .hf-check span, #score-entry-modal .hf-bonus-title')].map(el=>el.textContent.trim());
     if(!checks.some(label=>/^Got the 22 · \+100/.test(label))) problems.push('missing check Got the 22 · +100');
     if(!checks.includes('Went out · +100')) problems.push('missing check Went out · +100');

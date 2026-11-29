@@ -214,10 +214,19 @@ test('double-tap Next stays on screen order and a filled row replaces', async ({
   // Calm non-blocking status note tells the table remaining untouched seats submit as 0.
   await expect(page.locator('#score-entry-zero-note')).toContainText(/1 score entered .* submit as 0/i);
 
+  // Regression: tapping Skip on a seat that already has a typed score preserves the score and advances.
+  await page.locator('#score-entry-skip-btn, #score-entry-skip-slot').first().click();
+  await expect(page.locator('#score-entry-value-Dev')).toHaveText('9');
+  await expect(page.locator('#score-entry-row-Dev')).not.toHaveClass(/is-skipped/);
+  await expect(page.locator('#score-entry-row-Dev')).toHaveClass(/is-complete/);
+  expect(await page.evaluate(() => scoreEntryModalState.activePlayer)).not.toBe('Dev');
+
   // Move to Cora and Skip her: Skip leaves Cora blank while Ben & Ava default to 0 on Submit.
+  await page.waitForTimeout(420);
   await page.locator('#score-entry-row-Cora').click();
   await page.locator('#score-entry-skip-btn, #score-entry-skip-slot').first().click();
   await expect(page.locator('#score-entry-row-Cora')).toHaveClass(/is-skipped/);
+
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('#score-entry-modal')).toBeHidden();
   const roundAfterDefaultZero = await page.evaluate(() => ({

@@ -55,12 +55,16 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('—');
   await expect(page.locator('.score-entry-selected-card')).toBeHidden();
   await expect(page.locator('#hf-rate-bar')).toBeHidden();
-  await expect(page.locator('.hf-help', {hasText: 'Card points before subtracting cards left.'}).first()).toBeVisible();
+  await expect(page.locator('#hf-keypad-help')).toBeVisible();
+  await expect(page.locator('#hf-keypad-help')).toContainText('Red 3s, clean, dirty, and sevens.');
+  await expect(page.locator('.hf-team-card .hf-help')).toHaveCount(0);
   await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
   await saveShot(page, 'canasta-empty-1024x768-chromium');
 
   await press(page, '1600');
+  await expect(page.locator('#hf-keypad-help')).toContainText('Card points before subtracting cards left.');
   await press(page, '-40');
+  await expect(page.locator('#hf-keypad-help')).toContainText('Card points still in hand');
   await page.locator('.hf-team-card.is-active input[data-check="got22"]').first().click();
   await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveAttribute('data-ready', '0');
   await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toHaveText('Basic 1600 + Count -40 + Got the 22 100');
@@ -235,7 +239,7 @@ async function entryMeasure(page) {
       }
     });
     const value = cards[0]?.querySelector('.hf-field-value');
-    const help = cards[0]?.querySelector('.hf-help');
+    const help = document.getElementById('hf-keypad-help') || cards[0]?.querySelector('.hf-help');
     return {
       problems,
       cols,

@@ -10866,6 +10866,7 @@ button.dealer-name-indicator .dealer-player-label {
               <button type="button" id="score-entry-key-0" onclick="scoreEntryKey('0')" class="score-entry-key">0</button>
               <button type="button" id="score-entry-key-00" onclick="scoreEntryKey('00')" class="score-entry-key score-entry-key-00 hidden" aria-label="Double zero"></button>
             </div>
+            <div id="hf-keypad-help" class="hf-keypad-help hf-help hidden" aria-live="polite"></div>
           </div>
         </div>
 
@@ -20576,6 +20577,24 @@ ${isDealer
       btn00.classList.toggle('hidden', !handFoot);
       btn00.textContent=handFoot?'00':'';
     }
+    const hfHelp=document.getElementById('hf-keypad-help');
+    if(hfHelp){
+      const hfField=handFoot&&!modal?.classList.contains('hf-keypad-idle')?scoreEntryModalState?.activeField:null;
+      const hfCopyMap={
+        basic:{title:'Basic',copy:'Red 3s, clean, dirty, and sevens.'},
+        count:{title:'Count',copy:'Card points before subtracting cards left.'},
+        cardsLeft:{title:'Cards left · subtract',copy:'Card points still in hand — subtracted from Count.'},
+        total:{title:'New total',copy:'Enter the corrected round total for this team.'}
+      };
+      const hfCopy=hfField?hfCopyMap[hfField]:null;
+      if(hfCopy){
+        hfHelp.innerHTML=`<div class="hf-keypad-help-title">${hfCopy.title}</div><div class="hf-keypad-help-copy">${hfCopy.copy}</div>`;
+        hfHelp.classList.remove('hidden');
+      }else{
+        hfHelp.textContent='';
+        hfHelp.classList.add('hidden');
+      }
+    }
     if(skip){
       skip.textContent='Skip';
       skip.setAttribute('aria-label','Skip');
@@ -20968,8 +20987,8 @@ ${isDealer
       </header>
       <div class="hf-zone hf-zone-inputs">
         <div class="hf-num-row">
-          ${handFootFieldHtml(idx,'basic','Basic','Red 3s, clean, dirty, and sevens.',entry,active&&scoreEntryModalState.activeField==='basic')}
-          ${handFootFieldHtml(idx,'count','Count','Card points before subtracting cards left.',entry,active&&scoreEntryModalState.activeField==='count')}
+          ${handFootFieldHtml(idx,'basic','Basic','',entry,active&&scoreEntryModalState.activeField==='basic')}
+          ${handFootFieldHtml(idx,'count','Count','',entry,active&&scoreEntryModalState.activeField==='count')}
         </div>
         ${handFootFieldHtml(idx,'cardsLeft','Cards left · subtract','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
       </div>
@@ -21516,10 +21535,15 @@ ${isDealer
     if(!current)return;
     if(!scoreEntryModalState.skipped) scoreEntryModalState.skipped={};
     if(kind==='skip'){
-      scoreEntryModalState.values[current]='';
-      scoreEntryModalState.acknowledged[current]=false;
-      scoreEntryModalState.dirty[current]=false;
-      scoreEntryModalState.skipped[current]=true;
+      if(BPGScorebook.scoreEntryValueIsBlank(scoreEntryModalState.values[current])){
+        scoreEntryModalState.values[current]='';
+        scoreEntryModalState.acknowledged[current]=false;
+        scoreEntryModalState.dirty[current]=false;
+        scoreEntryModalState.skipped[current]=true;
+      } else {
+        markScoreEntryPlayerComplete(current);
+        scoreEntryModalState.skipped[current]=false;
+      }
     } else if(BPGScorebook.scoreEntryValueIsBlank(scoreEntryModalState.values[current])){
       scoreEntryModalState.values[current]='0';
       scoreEntryModalState.acknowledged[current]=true;

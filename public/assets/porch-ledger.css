@@ -5983,4 +5983,132 @@ html.porch-ledger.slice2-tv #score-entry-modal.score-entry-plain .score-entry-cu
     max-width: min(40rem, 90vw) !important;
     align-items: center !important;
   }
+
+  /* Wider Canasta keypad + taller iPad-friendly keys using space reclaimed from inline field blurbs */
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-layout,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.score-entry-tablet-land .score-entry-layout,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.score-entry-tablet-land.score-entry-managed-fit .score-entry-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) !important;
+    gap: 14px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-keypad {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5.2rem, 1.2fr) !important;
+    gap: 8px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-key {
+    min-height: 58px !important;
+    height: 62px !important;
+    max-height: 64px !important;
+    font-size: 1.65rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-key.next {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 124px !important;
+    font-size: 1.15rem !important;
+  }
+}
+
+/* Canasta contextual field help callout directly beneath the keypad */
+html.porch-ledger.slice2-tv #score-entry-modal:not(.hf-basic-entry) #hf-keypad-help,
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.hf-keypad-idle #hf-keypad-help {
+  display: none !important;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  background: rgba(15, 118, 110, 0.06);
+  color: var(--ledger-ink);
+  font-size: 0.9rem !important;
+  line-height: 1.3;
+  flex: 0 0 auto;
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help .hf-keypad-help-title {
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ledger-teal-deep);
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help .hf-keypad-help-copy {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ledger-ink-soft);
+}
+
+@media (max-width: 760px) {
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help:not(.hidden) {
+    padding: 0.45rem 0.65rem;
+    border-radius: 10px;
+    margin-top: 0.1rem;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help .hf-keypad-help-copy {
+    font-size: 0.78rem;
+  }
+}
+
+/* Playing-card treatment for "Tonight's table" lineup intro player cards */
+html.porch-ledger.slice2-tv #lineup-intro .intro-player {
+  position: relative;
+  background: linear-gradient(180deg, #fffaf0 0%, #f4ead6 100%);
+  border: 1px solid rgba(255, 248, 232, 0.78);
+  box-shadow: 0 14px 28px rgba(4, 14, 30, 0.36), 0 2px 6px rgba(4, 14, 30, 0.22);
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-player::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: calc(clamp(12px, 1.6vw, 24px) - 5px);
+  border: 1px solid rgba(139, 108, 66, 0.26);
+  pointer-events: none;
+}
+
+html.porch-ledger.slice2-tv #lineup-intro[data-dense] .intro-player::before {
+  inset: 4px;
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-player img {
+  position: relative;
+  border: 3px solid #0f5f5c;
+  box-shadow: 0 0 0 3px #fffaf0, 0 5px 14px rgba(10, 35, 58, 0.2);
+  background: #fff;
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-player.is-dealer {
+  background: linear-gradient(180deg, #fffdf4 0%, #f9e8bf 100%);
+  border-color: #e6b84c;
+  box-shadow: 0 16px 32px rgba(4, 14, 30, 0.42), 0 0 0 2px rgba(230, 184, 76, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-player.is-dealer::before {
+  border-color: rgba(198, 146, 59, 0.56);
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-player.is-dealer img {
+  border-color: #b87e1e;
+  box-shadow: 0 0 0 3px #fffdf4, 0 5px 14px rgba(120, 74, 12, 0.24);
+}
+
+html.porch-ledger.slice2-tv #lineup-intro .intro-dealer {
+  position: relative;
+  margin-top: 6px;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: rgba(198, 146, 59, 0.18);
+  border: 1px solid rgba(198, 146, 59, 0.46);
+  color: #6c460c;
+  letter-spacing: 0.02em;
 }
