@@ -12445,6 +12445,7 @@ button.dealer-name-indicator .dealer-player-label {
         _lastPersistedState.gn_current=currentGame?JSON.stringify(currentGame):null;
       }
       toast('This match changed in another tab. Showing the newer copy.', 'warning');
+      if(typeof handleLiveMatchChangedUnderScoreEntry==='function') handleLiveMatchChangedUnderScoreEntry('tab');
       if(currentGame) goActiveMatch();
       else goHome();
     }finally{
@@ -12684,10 +12685,14 @@ button.dealer-name-indicator .dealer-player-label {
     if(typeof closeEndMatchModal==='function') closeEndMatchModal();
     if(typeof scoreEntryModalState!=='undefined' && scoreEntryModalState){
       if(scoreEntryModalState.editingRoundIndex==null){
-        scoreEntryModalState.parkedDraft=!!scoreEntryModalState.lastDraft||scoreEntryStateJson()!==scoreEntryModalState.initialJson;
-        persistInterruptedEntry();
-        saveOpenScoreEntryModalDrafts();
-        saveData();
+        if(typeof isScoreEntryStateCurrent==='function'&&isScoreEntryStateCurrent(scoreEntryModalState)){
+          scoreEntryModalState.parkedDraft=!!scoreEntryModalState.lastDraft||hasMeaningfulScoreEntryChanges(scoreEntryModalState);
+          persistInterruptedEntry();
+          saveOpenScoreEntryModalDrafts();
+          saveData();
+        }else{
+          persistInterruptedEntry({preserveStaleScope:true});
+        }
       }
       closeScoreEntryModalOnly();
     } else if(currentGame){
@@ -14153,6 +14158,28 @@ button.dealer-name-indicator .dealer-player-label {
     reader.readAsText(file);
   }
 
+  function refreshUiAfterCloudMerge(changes){
+    const info=changes||{};
+    if(info.historyChanged||info.profilesChanged){
+      if(typeof renderHistoryList==='function') renderHistoryList();
+      if(typeof renderHallOfFame==='function') renderHallOfFame();
+      const prof=document.getElementById('profiles-screen');
+      if(prof&&!prof.classList.contains('hidden')&&typeof renderProfilesGrid==='function') renderProfilesGrid();
+    }
+    if(info.historyChanged||info.tableChanged||info.seatedChanged||info.profilesChanged){
+      if(document.body.classList.contains('home-view')){
+        if(typeof renderRoster==='function') renderRoster();
+        if(window.BPGSlice2&&typeof BPGSlice2.renderHome==='function') BPGSlice2.renderHome();
+      }else if(info.tableChanged&&document.body.classList.contains('active-match-view')){
+        if(currentGame){
+          if(typeof renderGame==='function') renderGame();
+        }else if(typeof goHome==='function'){
+          goHome();
+        }
+      }
+    }
+  }
+
   const GN_PORCH_KEY='gn_porch_key';
   const GN_PORCH_DIRTY_KEY='gn_porch_dirty';
   function readPersistedPorchDirty(){
@@ -14164,16 +14191,46 @@ button.dealer-name-indicator .dealer-player-label {
       else localStorage.removeItem(gnKey(GN_PORCH_DIRTY_KEY));
     }catch(e){}
   }
-  function setPorchDirty(dirty){
-    _porchDirty=!!dirty;
-    writePersistedPorchDirty(_porchDirty);
-  }
   let _porchPushTimer=null;
   let _porchBusy=false;
   let _porchApplying=false;
-  let _porchDirty=readPersistedPorchDirty();
+  let _porchSaveGen=readPersistedPorchDirty()?1:0;
+  let _porchSyncedGen=0;
+  let _porchDirty=_porchSaveGen>_porchSyncedGen;
   let _porchPullSucceeded=false;
   let _porchAuthPaused=false;
+  let _porchReconnectPending=false;
+  function hasPendingPorchSave(){
+    return _porchSaveGen>_porchSyncedGen||_porchDirty||readPersistedPorchDirty();
+  }
+  function markPorchDirty(){
+    _porchSaveGen+=1;
+    _porchDirty=true;
+    writePersistedPorchDirty(true);
+    return _porchSaveGen;
+  }
+  function setPorchDirty(dirty){
+    if(dirty){
+      if(_porchSaveGen<=_porchSyncedGen) _porchSaveGen=_porchSyncedGen+1;
+      _porchDirty=true;
+      writePersistedPorchDirty(true);
+    }else{
+      _porchSyncedGen=_porchSaveGen;
+      _porchDirty=false;
+      writePersistedPorchDirty(false);
+    }
+  }
+  function acknowledgePorchSaveGen(sentGen){
+    if(sentGen>_porchSyncedGen) _porchSyncedGen=sentGen;
+    const stillDirty=_porchSaveGen>_porchSyncedGen;
+    _porchDirty=stillDirty;
+    writePersistedPorchDirty(stillDirty);
+    return stillDirty;
+  }
+  function schedulePorchDrainTimer(){
+    if(_porchPushTimer) clearTimeout(_porchPushTimer);
+    _porchPushTimer=setTimeout(()=>{_porchPushTimer=null;pushPorchCloud();},2500);
+  }
   function canPorchCloud(){
     if(window.BPGTryDemo&&typeof BPGTryDemo.backupBlocked==='function'&&BPGTryDemo.backupBlocked()) return false;
     return location.hostname==='cardknight.vercel.app' && !GN_QA_MODE;
@@ -14282,26 +14339,29 @@ button.dealer-name-indicator .dealer-player-label {
       }
       const localState=currentBackupState();
       const {next,added}=BPGBackup.mergeCloud(localState,pullCheck.backup);
+      const historyChanged=!!(added.games||added.updatedGames||JSON.stringify(next.history||[])!==JSON.stringify(localState.history||[]));
       const profilesChanged=JSON.stringify(next.playerProfiles||{})!==JSON.stringify(localState.playerProfiles||{});
       const tableChanged=JSON.stringify(next.currentGame||null)!==JSON.stringify(localState.currentGame||null);
       const seatedChanged=JSON.stringify(next.players||[])!==JSON.stringify(localState.players||[]);
-      if(added.games||added.players||profilesChanged||tableChanged||seatedChanged){
+      if(historyChanged||added.players||profilesChanged||tableChanged||seatedChanged){
         _porchApplying=true;
         allPlayers=next.allPlayers;
         players=next.players;
         history=next.history;
         playerProfiles=next.playerProfiles;
         if(tableChanged) currentGame=next.currentGame||null;
-        if(added.games) markHistoryChanged();
+        if(historyChanged) markHistoryChanged();
         saveData({fullPersist:true,syncCold:true});
         _porchApplying=false;
+        if(tableChanged&&typeof handleLiveMatchChangedUnderScoreEntry==='function') handleLiveMatchChangedUnderScoreEntry('cloud');
         if(tableChanged&&typeof updateNavButton==='function') updateNavButton();
+        if((historyChanged||tableChanged||profilesChanged||seatedChanged)&&typeof refreshUiAfterCloudMerge==='function') refreshUiAfterCloudMerge({historyChanged,tableChanged,profilesChanged,seatedChanged});
       }
       _porchPullSucceeded=true;
       const snap=BPGBackup.summarizeHistory(history);
       setPorchStatus(`Cloud is connected. ${snap.line}`);
       refreshBackupSummary();
-      return {added,empty:false,profilesChanged,tableChanged,seatedChanged};
+      return {added,empty:false,historyChanged,profilesChanged,tableChanged,seatedChanged};
     }catch(error){
       const status=Number(error&&error.status)||0;
       if(status===401||status===403) _porchAuthPaused=true;
@@ -14312,8 +14372,11 @@ button.dealer-name-indicator .dealer-player-label {
     }finally{
       _porchApplying=false;
       _porchBusy=false;
-      if((_porchDirty||readPersistedPorchDirty())&&_porchPullSucceeded&&!_porchAuthPaused&&!(options&&options.skipDrain)){
-        _porchDirty=false;
+      const reconnectQueued=_porchReconnectPending;
+      _porchReconnectPending=false;
+      if(reconnectQueued&&!_porchPullSucceeded&&!_porchAuthPaused&&!(options&&options.skipDrain)){
+        pullPorchCloud();
+      }else if(hasPendingPorchSave()&&_porchPullSucceeded&&!_porchAuthPaused&&!(options&&options.skipDrain)){
         pushPorchCloud();
       }
     }
@@ -14326,15 +14389,17 @@ button.dealer-name-indicator .dealer-player-label {
       return;
     }
     if(_porchBusy){
-      setPorchDirty(true);
+      markPorchDirty();
       return;
     }
     if(_porchPushTimer){
       clearTimeout(_porchPushTimer);
       _porchPushTimer=null;
     }
+    const sentGen=Math.max(_porchSaveGen, _porchSyncedGen+1);
+    _porchSaveGen=sentGen;
     _porchBusy=true;
-    _porchDirty=false;
+    _porchDirty=true;
     writePersistedPorchDirty(true);
     let pushSucceeded=false;
     try{
@@ -14343,7 +14408,7 @@ button.dealer-name-indicator .dealer-player-label {
       await porchRequest('PUT',payload,{keepalive:!!(options&&options.keepalive),serialized});
       pushSucceeded=true;
       _porchAuthPaused=false;
-      if(!_porchDirty) writePersistedPorchDirty(false);
+      acknowledgePorchSaveGen(sentGen);
       const snap=BPGBackup.summarizeHistory(payload.history);
       setPorchStatus(`Saved to the porch cloud. ${snap.line}`);
     }catch(error){
@@ -14356,28 +14421,28 @@ button.dealer-name-indicator .dealer-player-label {
       }else if(isTransient){
         setPorchDirty(true);
       }else{
-        setPorchDirty(false);
+        acknowledgePorchSaveGen(sentGen);
       }
       if(status===503) setPorchStatus('Cloud save is not turned on yet. Add the porch password in Vercel, then try again.');
       else if(isAuthFailure) setPorchStatus('That porch password did not match.');
       else setPorchStatus('Could not save to the porch cloud.');
     }finally{
       _porchBusy=false;
-      if(pushSucceeded&&_porchDirty&&!_porchAuthPaused){
-        _porchDirty=false;
-        schedulePorchPush();
+      const reconnectQueued=_porchReconnectPending;
+      _porchReconnectPending=false;
+      if(reconnectQueued&&!_porchAuthPaused){
+        if(!_porchPullSucceeded) pullPorchCloud();
+        else if(hasPendingPorchSave()) pushPorchCloud();
+      }else if(pushSucceeded&&_porchSaveGen>_porchSyncedGen&&!_porchAuthPaused){
+        schedulePorchDrainTimer();
       }
     }
   }
   function schedulePorchPush(){
     if(!canPorchCloud()||!getPorchKey()||_porchApplying) return;
-    writePersistedPorchDirty(true);
-    if(_porchAuthPaused||!_porchPullSucceeded){
-      _porchDirty=true;
-      return;
-    }
-    if(_porchPushTimer) clearTimeout(_porchPushTimer);
-    _porchPushTimer=setTimeout(()=>{_porchPushTimer=null;pushPorchCloud();},2500);
+    markPorchDirty();
+    if(_porchAuthPaused||!_porchPullSucceeded||_porchBusy) return;
+    schedulePorchDrainTimer();
   }
   function flushPorchPushOnHide(){
     if(!canPorchCloud()||!getPorchKey()||_porchApplying||!window.BPGBackup) return;
@@ -14387,7 +14452,7 @@ button.dealer-name-indicator .dealer-player-label {
       clearTimeout(_porchPushTimer);
       _porchPushTimer=null;
     }
-    if(!hadTimer&&!_porchDirty&&!readPersistedPorchDirty()) return;
+    if(!hadTimer&&!hasPendingPorchSave()) return;
     if(!_porchPullSucceeded){
       setPorchDirty(true);
       return;
@@ -14398,12 +14463,16 @@ button.dealer-name-indicator .dealer-player-label {
     pushPorchCloud({keepalive,payload,serialized});
   }
   function retryPorchCloudOnReconnect(){
-    if(!canPorchCloud()||!getPorchKey()||_porchApplying||_porchBusy||_porchAuthPaused) return;
+    if(!canPorchCloud()||!getPorchKey()||_porchApplying||_porchAuthPaused) return;
+    if(_porchBusy){
+      _porchReconnectPending=true;
+      return;
+    }
     if(!_porchPullSucceeded){
       pullPorchCloud();
       return;
     }
-    if(_porchDirty||readPersistedPorchDirty()){
+    if(hasPendingPorchSave()){
       pushPorchCloud();
     }
   }
@@ -15991,6 +16060,7 @@ button.dealer-name-indicator .dealer-player-label {
     if(window.BPGScorebook) BPGScorebook.ensureGameId(game);
     else if(!game.id) game.id=Date.now();
     const opts=options||{};
+    const now=Date.now();
     const data={
       id:game.id,
       gameId:game.gameId||game.id,
@@ -15999,6 +16069,8 @@ button.dealer-name-indicator .dealer-player-label {
       endedEarly:opts.endedEarly===true,
       assistedMatch:game.assistedMatch===true,
       date:new Date().toLocaleDateString(),
+      updatedAt:now,
+      finishedAt:now,
       totals:{...(game.totals||{})},
       winners:[...(winners||[])],
       rounds:game.rounds||[],
@@ -16013,6 +16085,7 @@ button.dealer-name-indicator .dealer-player-label {
       dealerOffset:game.dealerOffset||0,
       auditLog:game.auditLog||[]
     };
+    if(game.reopenedAt) data.reopenedAt=game.reopenedAt;
     if(game.name==='Wizard'){
       data.wizardPhase=game.wizardPhase||'bidding';
       data.currentBids={...(game.currentBids||{})};
@@ -17490,6 +17563,8 @@ ${isDealer
       snapshot.endedEarly=false;
       snapshot.outcome='paused';
       snapshot.parkedAt=Date.now();
+      snapshot.updatedAt=snapshot.parkedAt;
+      delete snapshot.finishedAt;
       snapshot.completed=false;
       snapshot.gameOver=false;
       snapshot.countResult=false;
@@ -18221,7 +18296,7 @@ ${isDealer
         comfortMin = 64;
       } else {
         contentMax = 120;
-        comfortMin = 64;
+        comfortMin = 40;
       }
       const targetRow=Math.max(comfortMin,handFoot?Math.min(contentMax,fillRow):fillRow);
       const currentRow=Math.max(...rows.map(r=>Math.ceil(r.getBoundingClientRect().height)||0));
@@ -18234,8 +18309,9 @@ ${isDealer
         const contentHeight=Math.min(rowHeight,contentMax);
         // Keep the identity lane readable without making one row depend on a player's name.
         const wideScreen=window.innerWidth>=1280;
+        const denseTable=!phone&&rowSlots>8;
         const nameCap=phone?21:wideScreen?40:29;
-        const playerFont=Math.max(phone?18:22,Math.min(nameCap,contentHeight*0.37));
+        const playerFont=Math.max(phone?18:denseTable?16:22,Math.min(nameCap,contentHeight*0.37));
         const avatarCap=phone?26:wideScreen?60:44;
         const avatarPx=Math.max(22,Math.min(avatarCap,Math.round(contentHeight*0.55)));
         const totalFont=Math.max(18,Math.min(phone?40:Math.min(120,contentHeight*0.7),contentHeight*0.62));
@@ -18257,11 +18333,11 @@ ${isDealer
         root.style.setProperty('--scorecard-round-font',`${roundFont.toFixed(1)}px`);
         root.style.setProperty('--scorecard-round-detail-font',`${Math.max(phone?10:12, roundFont*0.55).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-width',`${Math.max(40,Math.min(100,contentHeight*0.9)).toFixed(0)}px`);
-        root.style.setProperty('--scorecard-bid-pad-y',`${Math.max(2,Math.min(7,contentHeight*0.045)).toFixed(1)}px`);
+        root.style.setProperty('--scorecard-bid-pad-y',`${Math.max(1,Math.min(7,contentHeight*0.04)).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-pad-x',`${Math.max(4,Math.min(10,contentHeight*0.08)).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-label-font',`${Math.max(8,Math.min(12,contentHeight*0.12)).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-label-gap',`${Math.max(1,Math.min(3,contentHeight*0.025)).toFixed(1)}px`);
-        root.style.setProperty('--scorecard-bid-value-font',`${Math.max(18,Math.min(42,contentHeight*0.42)).toFixed(1)}px`);
+        root.style.setProperty('--scorecard-bid-value-font',`${Math.max(denseTable?14:18,Math.min(42,contentHeight*(denseTable?0.38:0.42))).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-status-font',`${Math.max(8,Math.min(14,contentHeight*0.14)).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-status-gap',`${Math.max(1,Math.min(3,contentHeight*0.025)).toFixed(1)}px`);
         root.style.setProperty('--scorecard-bid-dot-size',`${Math.max(6,Math.min(12,contentHeight*0.12)).toFixed(1)}px`);
@@ -19983,6 +20059,66 @@ ${isDealer
     if(id==null||!mode)return null;
     return [String(id), Number(currentGame.currentRound), mode.kind];
   }
+  function scoreEntryTargetToken(game, mode, editingRoundIndex){
+    if(!game)return null;
+    const id=game.gameId??game.id;
+    if(id==null)return null;
+    const rounds=Array.isArray(game.rounds)?game.rounds:[];
+    const resolvedMode=mode||(game===currentGame?getScoreEntryMode():null);
+    const phase=resolvedMode?.kind||'';
+    const editIdx=editingRoundIndex!=null?Number(editingRoundIndex):null;
+    const editRound=editIdx!=null?rounds[editIdx]:null;
+    return {
+      id:String(id),
+      round:Number(game.currentRound),
+      phase,
+      roundsLen:rounds.length,
+      updatedAt:Number(game.updatedAt)||0,
+      auditLen:Array.isArray(game.auditLog)?game.auditLog.length:0,
+      editingRoundIndex:editIdx,
+      editingRoundNumber:editRound?Number(editRound.round):null
+    };
+  }
+  function isScoreEntryStateCurrent(state){
+    if(!state||!state.targetToken||!currentGame)return false;
+    const expected=state.targetToken;
+    const id=currentGame.gameId??currentGame.id;
+    if(id==null||String(id)!==expected.id)return false;
+    const rounds=Array.isArray(currentGame.rounds)?currentGame.rounds:[];
+    if(rounds.length!==expected.roundsLen)return false;
+    if((Number(currentGame.updatedAt)||0)!==expected.updatedAt)return false;
+    if((Array.isArray(currentGame.auditLog)?currentGame.auditLog.length:0)!==expected.auditLen)return false;
+    if(expected.editingRoundIndex!=null){
+      const editRound=rounds[expected.editingRoundIndex];
+      return !!editRound&&Number(editRound.round)===expected.editingRoundNumber;
+    }
+    if(isMatchOver(currentGame))return false;
+    const liveMode=getScoreEntryMode();
+    return Number(currentGame.currentRound)===expected.round&&!!liveMode&&liveMode.kind===expected.phase;
+  }
+  function serializeInterruptedEntry(state){
+    if(!state)return '';
+    return JSON.stringify({
+      values:state.values,
+      acknowledged:state.acknowledged,
+      skipped:state.skipped,
+      skippedPass:!!state.skippedPass,
+      dirty:state.dirty,
+      rates:state.rates,
+      activePlayer:state.activePlayer,
+      activeField:state.activeField,
+      parkedDraft:!!state.parkedDraft
+    });
+  }
+  function hasMeaningfulScoreEntryChanges(state){
+    if(!state)return false;
+    if(state.parkedDraft)return true;
+    if(scoreEntryStateJson()!==state.initialJson)return true;
+    if(JSON.stringify(state.acknowledged||{})!==(state.initialAcknowledgedJson||'{}'))return true;
+    if(JSON.stringify(state.skipped||{})!==(state.initialSkippedJson||'{}'))return true;
+    if(JSON.stringify(state.dirty||{})!==(state.initialDirtyJson||'{}'))return true;
+    return false;
+  }
   function readInterruptedEntry(scope){
     if(!scope||GN_QA_MODE)return null;
     try {
@@ -19991,16 +20127,13 @@ ${isDealer
       return null;
     }
   }
-  function persistInterruptedEntry(){
+  function persistInterruptedEntry(options){
     const state=scoreEntryModalState;
     if(!state?.draftScope||GN_QA_MODE)return;
-    if(JSON.stringify(state.draftScope)!==JSON.stringify(interruptedEntryScope()))return;
-    const draft=JSON.stringify({
-      values:state.values, acknowledged:state.acknowledged, skipped:state.skipped, skippedPass:state.skippedPass,
-      dirty:state.dirty, rates:state.rates, activePlayer:state.activePlayer, activeField:state.activeField,
-      parkedDraft:!!state.parkedDraft
-    });
-    if(draft===state.lastDraft||(!state.lastDraft&&!state.parkedDraft&&scoreEntryStateJson()===state.initialJson))return;
+    const preserveStale=!!(options&&options.preserveStaleScope);
+    if(!preserveStale&&JSON.stringify(state.draftScope)!==JSON.stringify(interruptedEntryScope()))return;
+    const draft=serializeInterruptedEntry(state);
+    if(draft===state.lastDraft||(!state.lastDraft&&!state.parkedDraft&&draft===state.initialDraft))return;
     try {
       localStorage.setItem(interruptedEntryKey(state.draftScope), draft);
       state.lastDraft=draft;
@@ -20013,6 +20146,22 @@ ${isDealer
     try {
       localStorage.removeItem(interruptedEntryKey(scope));
     } catch {}
+  }
+  function handleStaleScoreEntryModal(reason){
+    const state=scoreEntryModalState;
+    if(!state)return false;
+    persistInterruptedEntry({preserveStaleScope:true});
+    closeScoreEntryModalOnly();
+    const msg=reason==='tab'
+      ? 'This match updated in another tab. Your draft was saved — reopen entry for the current round.'
+      : 'This match updated while score entry was open. Your draft was saved — reopen entry for the current round.';
+    if(typeof toast==='function') toast(msg, 'warning');
+    return true;
+  }
+  function handleLiveMatchChangedUnderScoreEntry(reason){
+    if(!scoreEntryModalState)return false;
+    if(isScoreEntryStateCurrent(scoreEntryModalState))return false;
+    return handleStaleScoreEntryModal(reason);
   }
 
   function scoreEntryStateJson(){
@@ -20415,6 +20564,7 @@ ${isDealer
       skippedPass:!!restored?.skippedPass,
       dirty:restored?.dirty||{},
       draftScope,
+      targetToken:scoreEntryTargetToken(currentGame, mode, null),
       lastDraft:restored?JSON.stringify(restored):null,
       parkedDraft:!!restored?.parkedDraft,
       replaceArmed:false,
@@ -20429,9 +20579,17 @@ ${isDealer
       phoneReview:false,
       wentOutConfirm:null,
       convertConfirm:false,
-      initialJson:''
+      initialJson:'',
+      initialDraft:'',
+      initialAcknowledgedJson:'',
+      initialSkippedJson:'',
+      initialDirtyJson:''
     };
     scoreEntryModalState.initialJson=scoreEntryStateJson();
+    scoreEntryModalState.initialDraft=serializeInterruptedEntry(scoreEntryModalState);
+    scoreEntryModalState.initialAcknowledgedJson=JSON.stringify(scoreEntryModalState.acknowledged||{});
+    scoreEntryModalState.initialSkippedJson=JSON.stringify(scoreEntryModalState.skipped||{});
+    scoreEntryModalState.initialDirtyJson=JSON.stringify(scoreEntryModalState.dirty||{});
     renderScoreEntryModal();
     const modal=document.getElementById('score-entry-modal');
     modal.classList.toggle('score-entry-hand-foot', mode.kind==='hand-foot');
@@ -21213,13 +21371,14 @@ ${isDealer
   }
 
   function applyScoreEntryDraftsToGame(){
-    if(!scoreEntryModalState||!currentGame)return;
+    if(!scoreEntryModalState||!currentGame)return false;
+    if(!isScoreEntryStateCurrent(scoreEntryModalState))return false;
     const {mode,values}=scoreEntryModalState;
     const players=scoreEntryModalState.tablePlayers||scoreEntryModalState.players;
     if(mode.kind==='hand-foot'){
       if(!currentGame.currentScoreDrafts)currentGame.currentScoreDrafts={};
       players.forEach(p=>{ currentGame.currentScoreDrafts[p]=JSON.parse(JSON.stringify(values[p]||handFootBlankBasic())); });
-      return;
+      return true;
     }
     const target=isScoreEntryBidMode(mode)
       ? (currentGame.currentBids||(currentGame.currentBids={}))
@@ -21228,29 +21387,43 @@ ${isDealer
       const parsed=BPGScorebook.parseEntryInteger(values[p]);
       target[p]=parsed.ok?parsed.value:(values[p]??'');
     });
-
+    return true;
   }
 
   function saveOpenScoreEntryModalDrafts(){
     if(!scoreEntryModalState)return false;
-    applyScoreEntryDraftsToGame();
-    return true;
+    return applyScoreEntryDraftsToGame();
   }
 
   function doneScoreEntryModal(){
     const timer=gnPerfStart('GN modal Done');
     try{
     if(!scoreEntryModalState)return;
+    if(!isScoreEntryStateCurrent(scoreEntryModalState)){
+      handleStaleScoreEntryModal();
+      return;
+    }
     gnPerfAction('modal Done');
     if(scoreEntryModalState.mode?.kind==='hand-foot'&&scoreEntryModalState.editingRoundIndex!=null){
       if(!validateScoreEntryModalSubmit())return;
+      if(!isScoreEntryStateCurrent(scoreEntryModalState)){
+        handleStaleScoreEntryModal();
+        return;
+      }
       const roundIndex=scoreEntryModalState.editingRoundIndex;
       const values=handFootValuesForSave();
+      const targetToken=scoreEntryModalState.targetToken;
+      const scope=scoreEntryModalState.draftScope;
       closeScoreEntryModalOnly();
-      applyHandFootRoundEdit(roundIndex, values);
+      if(applyHandFootRoundEdit(roundIndex, values, targetToken)){
+        clearInterruptedEntry(scope);
+      }
       return;
     }
-    saveOpenScoreEntryModalDrafts();
+    if(!saveOpenScoreEntryModalDrafts()){
+      handleStaleScoreEntryModal();
+      return;
+    }
     clearInterruptedEntry(scoreEntryModalState.draftScope);
     saveData();
     closeScoreEntryModalOnly();
@@ -21262,7 +21435,7 @@ ${isDealer
 
   function cancelScoreEntryModal(){
     if(!scoreEntryModalState)return;
-    if((scoreEntryModalState.lastDraft||scoreEntryStateJson()!==scoreEntryModalState.initialJson)&&!confirm('Discard score entry changes?'))return;
+    if((scoreEntryModalState.lastDraft||hasMeaningfulScoreEntryChanges(scoreEntryModalState))&&!confirm('Discard score entry changes?'))return;
     const {draftScope,mode,parkedDraft}=scoreEntryModalState;
     clearInterruptedEntry(draftScope);
     if(parkedDraft&&JSON.stringify(draftScope)===JSON.stringify(interruptedEntryScope())){
@@ -21384,6 +21557,10 @@ ${isDealer
     const timer=gnPerfStart('GN modal Submit');
     try{
     if(!scoreEntryModalState)return;
+    if(!isScoreEntryStateCurrent(scoreEntryModalState)){
+      handleStaleScoreEntryModal();
+      return;
+    }
     if(scoreEntryModalState.mode?.kind==='hand-foot'&&handFootIsPhone()&&!scoreEntryModalState.phoneReview){
       if(!handFootAllReady()){
         showScoreEntryError('Enter Basic, Count, and Cards left for every team. A blank is not a zero.');
@@ -21394,16 +21571,27 @@ ${isDealer
       return;
     }
     if(!validateScoreEntryModalSubmit())return;
+    if(!isScoreEntryStateCurrent(scoreEntryModalState)){
+      handleStaleScoreEntryModal();
+      return;
+    }
     gnPerfAction('modal Submit', scoreEntryModalState.mode?.kind||'');
     if(scoreEntryModalState.mode?.kind==='hand-foot'&&scoreEntryModalState.editingRoundIndex!=null){
       const roundIndex=scoreEntryModalState.editingRoundIndex;
       const values=handFootValuesForSave();
+      const targetToken=scoreEntryModalState.targetToken;
+      const scope=scoreEntryModalState.draftScope;
       closeScoreEntryModalOnly();
-      applyHandFootRoundEdit(roundIndex, values);
+      if(applyHandFootRoundEdit(roundIndex, values, targetToken)){
+        clearInterruptedEntry(scope);
+      }
       return;
     }
     const scope=scoreEntryModalState.draftScope;
-    saveOpenScoreEntryModalDrafts();
+    if(!saveOpenScoreEntryModalDrafts()){
+      handleStaleScoreEntryModal();
+      return;
+    }
     closeScoreEntryModalOnly();
     submitRound({skipConfirm:true});
     if(JSON.stringify(scope)!==JSON.stringify(interruptedEntryScope()))clearInterruptedEntry(scope);
@@ -21660,9 +21848,13 @@ ${isDealer
     stored.roundScore=parsed.total??((stored.canastaPoints||0)+(stored.redThrees*stored.redThreeEach)+stored.cardPoints-stored.footPenalty);
     return stored;
   }
-  function applyHandFootRoundEdit(roundIndex, values){
+  function applyHandFootRoundEdit(roundIndex, values, expectedToken){
+    if(expectedToken&&!isScoreEntryStateCurrent({targetToken:expectedToken})){
+      if(typeof toast==='function') toast('This match updated while editing that round. Reopen the round to edit.', 'warning');
+      return false;
+    }
     const round=currentGame?.rounds?.[roundIndex];
-    if(!currentGame||!round||round.hailMaryBonus) return;
+    if(!currentGame||!round||round.hailMaryBonus) return false;
     const columns=getHandFootColumns(currentGame);
     const first=values?.[columns[0]];
     if(first&&first.shape==='saved'&&first.edit==='total'){
@@ -21684,7 +21876,7 @@ ${isDealer
       haptic([20,40,20]);
       saveData();
       scheduleRender();
-      return;
+      return true;
     }
     const bySide={};
     columns.forEach(p=>{ bySide[p]=handFootPartsFromModal(values?.[p]); });
@@ -21698,6 +21890,7 @@ ${isDealer
     haptic([20,40,20]);
     saveData();
     scheduleRender();
+    return true;
   }
   function openHandFootRoundEditor(player, roundIndex){
     if(!currentGame||!isHandFootGame(currentGame)) return;
@@ -21711,12 +21904,22 @@ ${isDealer
       const shown=handFootColumnScore(currentGame, round, p);
       values[p]=stored&&handFootUsesBasic(stored)?handFootBasicFromSaved(stored):handFootSavedView(stored, shown);
     });
+    const editorMode={kind:'hand-foot',title:'Edit round',primary:'Save round',valueLabel:'Round'};
+    const matchId=currentGame.gameId??currentGame.id;
+    const editScope=matchId!=null?[String(matchId), Number(round.round), 'hand-foot-edit']:null;
     scoreEntryModalState={
-      mode:{kind:'hand-foot',title:'Edit round',primary:'Save round',valueLabel:'Round'},
+      mode:editorMode,
       players:tablePlayers.slice(),
       tablePlayers,
       values,
       acknowledged:Object.fromEntries(tablePlayers.map(p=>[p,true])),
+      skipped:{},
+      skippedPass:false,
+      dirty:{},
+      draftScope:editScope,
+      targetToken:scoreEntryTargetToken(currentGame, editorMode, roundIndex),
+      lastDraft:null,
+      parkedDraft:false,
       dealer:null,
       activePlayer:tablePlayers.includes(player)?player:(tablePlayers[0]||null),
       activeField:tablePlayers.some(p=>values[p]?.shape==='saved')?'total':'basic',
@@ -21727,9 +21930,17 @@ ${isDealer
       phoneReview:false,
       wentOutConfirm:null,
       convertConfirm:false,
-      initialJson:''
+      initialJson:'',
+      initialDraft:'',
+      initialAcknowledgedJson:'',
+      initialSkippedJson:'',
+      initialDirtyJson:''
     };
     scoreEntryModalState.initialJson=scoreEntryStateJson();
+    scoreEntryModalState.initialDraft=serializeInterruptedEntry(scoreEntryModalState);
+    scoreEntryModalState.initialAcknowledgedJson=JSON.stringify(scoreEntryModalState.acknowledged||{});
+    scoreEntryModalState.initialSkippedJson=JSON.stringify(scoreEntryModalState.skipped||{});
+    scoreEntryModalState.initialDirtyJson=JSON.stringify(scoreEntryModalState.dirty||{});
     renderScoreEntryModal();
     const modal=document.getElementById('score-entry-modal');
     modal.classList.add('score-entry-hand-foot','score-entry-managed-fit','hf-basic-entry');
@@ -22577,10 +22788,13 @@ ${isDealer
     saved.assistedMatch=game.assistedMatch===true;
     saved.gameId=game.gameId||game.id;
     saved.maxRounds=game.maxRounds;
+    saved.updatedAt=Date.now();
+    if(saved.completed&&!saved.finishedAt) saved.finishedAt=saved.updatedAt;
     markHistoryChanged();
   }
 
   function finalizeHistoryCorrection(match, result){
+    match.updatedAt=Date.now();
     markHistoryChanged();
     const reopened=!!(result.standing&&result.standing.reopened);
     const blocked=reopened&&BPGScorebook.historyReopenWouldReplaceActive(currentGame, match);
@@ -23162,6 +23376,7 @@ ${isDealer
     }
     if(BPGScorebook.countsForTallies(row)===wasCounted) return fail();
     if(explicit){
+      row.updatedAt=Date.now();
       markHistoryChanged();
       saveData({fullPersist:true, syncCold:true});
     }

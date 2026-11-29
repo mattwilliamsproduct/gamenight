@@ -132,3 +132,44 @@ test('1194 scoreboard header, tiles, and Life Preserver cells', async ({page}) =
   await expect(page.locator('#actions-menu .actions-menu-section').last()).toContainText('Leave game');
   await page.screenshot({path: 'test-results/functional-evidence/scoreboard-actions-1194-emulated.png'});
 });
+
+test('10-player Wizard fits cleanly with zero bottom-row overflow on iPad landscape 1194x834 and 1024x768 at default and large text', async ({page}) => {
+  await page.goto('/?gnqa=1&gallery=0&scenario=wizard-10&surface=scorecard', {waitUntil: 'networkidle'});
+  await page.waitForFunction(() => document.body.dataset.gnQaReady === 'true');
+  for (const viewport of [{width: 1194, height: 834}, {width: 1024, height: 768}]) {
+    for (const uiScale of [16, 24]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate((scale) => localStorage.setItem('gn_ui_scale', String(scale)), uiScale);
+      await page.reload({waitUntil: 'networkidle'});
+      await page.waitForFunction(() => document.body.dataset.gnQaReady === 'true');
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      const metrics = await page.evaluate(() => {
+        const root = document.getElementById('scorecard-capture');
+        const wrap = root?.querySelector('.scorecard-table-wrap');
+        const table = wrap?.querySelector('table.scorecard-table');
+        const rows = [...(table?.querySelectorAll('tbody tr') || [])];
+        const wrapBox = wrap?.getBoundingClientRect();
+        const tableBox = table?.getBoundingClientRect();
+        const lastRowBox = rows[rows.length - 1]?.getBoundingClientRect();
+        return {
+          rowCount: rows.length,
+          hasFitClass: !!root?.classList.contains('scorecard-fit-rows'),
+          wrapBottom: wrapBox ? wrapBox.bottom : 0,
+          tableBottom: tableBox ? tableBox.bottom : 0,
+          lastRowBottom: lastRowBox ? lastRowBox.bottom : 0,
+          wrapHeight: wrapBox ? wrapBox.height : 0,
+          tableHeight: tableBox ? tableBox.height : 0,
+          viewportHeight: window.innerHeight,
+          fittedRow: root?.style.getPropertyValue('--scorecard-row-height') || ''
+        };
+      });
+      const label = `${viewport.width}x${viewport.height} uiScale=${uiScale} ${JSON.stringify(metrics)}`;
+      expect(metrics.rowCount, label).toBe(10);
+      expect(metrics.hasFitClass, label).toBe(true);
+      expect(metrics.tableHeight, label).toBeLessThanOrEqual(metrics.wrapHeight + 1.5);
+      expect(metrics.lastRowBottom, label).toBeLessThanOrEqual(metrics.wrapBottom + 1.5);
+      expect(metrics.lastRowBottom, label).toBeLessThanOrEqual(metrics.viewportHeight + 1);
+    }
+  }
+});

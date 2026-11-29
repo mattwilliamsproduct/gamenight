@@ -45,32 +45,89 @@ test('closing the keypad mid-entry asks first; keeping or discarding never touch
   expect(await stored(page)).toEqual(before);
 });
 
-test('reloading or leaving mid-entry keeps committed scores and adds no half round', async ({page}) => {
+test('reloading or leaving mid-entry keeps committed scores, restores exact player/field draft state, and adds no half round', async ({page}) => {
   await boot(page);
   await liveFiveCrowns(page);
   const before = await committed(page);
   await page.locator('#slice2-enter-btn').click();
+  const firstPlayer = await page.evaluate(() => scoreEntryModalState.activePlayer);
   await keyBtn(page, '9').click();
   await page.locator('#score-entry-modal .score-entry-key.next').click();
+  const secondPlayer = await page.evaluate(() => scoreEntryModalState.activePlayer);
+  expect(secondPlayer).not.toBe(firstPlayer);
   await keyBtn(page, '4').click();
+  const expectedBeforeReload = await page.evaluate(() => ({
+    values: {...scoreEntryModalState.values},
+    acknowledged: {...scoreEntryModalState.acknowledged},
+    dirty: {...scoreEntryModalState.dirty},
+    activePlayer: scoreEntryModalState.activePlayer,
+    activeField: scoreEntryModalState.activeField,
+    scope: scoreEntryModalState.draftScope
+  }));
+  expect(expectedBeforeReload.values[firstPlayer]).toBe('9');
+  expect(expectedBeforeReload.values[secondPlayer]).toBe('4');
+
   await page.reload({waitUntil: 'domcontentloaded'});
   await page.waitForFunction(() => window.BPGSlice2 && currentGame && currentGame.id === 5501);
   await expect(page.locator('#game-screen')).toBeVisible();
   await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
   expect(await committed(page)).toEqual(before);
+
+  // Verify the full recoverable draft payload was persisted in localStorage before reopening.
+  const persistedDraft = await page.evaluate((scope) => JSON.parse(localStorage.getItem(interruptedEntryKey(scope)) || 'null'), expectedBeforeReload.scope);
+  expect(persistedDraft?.values).toEqual(expectedBeforeReload.values);
+  expect(persistedDraft?.acknowledged).toEqual(expectedBeforeReload.acknowledged);
+  expect(persistedDraft?.dirty).toEqual(expectedBeforeReload.dirty);
+  expect(persistedDraft?.activePlayer).toBe(expectedBeforeReload.activePlayer);
+  expect(persistedDraft?.activeField).toBe(expectedBeforeReload.activeField);
+
   await page.locator('#slice2-enter-btn').click();
-  const values = () => page.evaluate(() => Object.values(scoreEntryModalState.values));
-  expect((await values()).filter(Boolean).sort()).toEqual(['4','9']);
+  const restored = await page.evaluate(() => ({
+    values: {...scoreEntryModalState.values},
+    acknowledged: {...scoreEntryModalState.acknowledged},
+    dirty: {...scoreEntryModalState.dirty},
+    activePlayer: scoreEntryModalState.activePlayer,
+    activeField: scoreEntryModalState.activeField
+  }));
+  // Assert exact player-to-value mapping (never sorted values, which would mask swapped players).
+  expect(restored.values).toEqual(expectedBeforeReload.values);
+  expect(restored.values[firstPlayer]).toBe('9');
+  expect(restored.values[secondPlayer]).toBe('4');
+  expect(restored.acknowledged).toEqual(expectedBeforeReload.acknowledged);
+  expect(restored.dirty).toEqual(expectedBeforeReload.dirty);
+  expect(restored.activePlayer).toBe(expectedBeforeReload.activePlayer);
+  expect(restored.activeField).toBe(expectedBeforeReload.activeField);
   expect(await committed(page)).toEqual(before);
+
   page.once('dialog', d => d.accept());
   await page.keyboard.press('Escape');
   await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
   await page.reload();
   await expect(page.locator('#game-screen')).toBeVisible();
   await page.locator('#slice2-enter-btn').click();
-  expect((await values()).filter(Boolean)).toEqual([]);
+  expect(await page.evaluate(() => ({...scoreEntryModalState.values}))).toEqual({Hazel: '', Otis: '', Juniper: ''});
+
+  // Verify an active-seat / acknowledge-only change (without changing values) is also persisted across reload.
+  const targetSeat = await page.evaluate(() => {
+    const other = scoreEntryModalState.players.find((p) => p !== scoreEntryModalState.activePlayer);
+    const idx = scoreEntryModalState.players.indexOf(other);
+    selectScoreEntryPlayer(idx);
+    scoreEntryModalState.skipped[other] = true;
+    return other;
+  });
+  await page.reload({waitUntil: 'domcontentloaded'});
+  await page.waitForFunction(() => window.BPGSlice2 && currentGame && currentGame.id === 5501);
+  await page.locator('#slice2-enter-btn').click();
+  const seatRestored = await page.evaluate(() => ({
+    activePlayer: scoreEntryModalState.activePlayer,
+    skipped: {...scoreEntryModalState.skipped}
+  }));
+  expect(seatRestored.activePlayer).toBe(targetSeat);
+  expect(seatRestored.skipped[targetSeat]).toBe(true);
+  page.once('dialog', d => d.accept());
   await page.keyboard.press('Escape');
   await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
+
   // Leave for the table and come back: same game, same round.
   await page.locator('#slice2-table-btn').click();
   await expect(page.locator('#slice2-home')).toBeVisible();
@@ -204,14 +261,16 @@ test('Wizard recovery keeps an interrupted bid with its match, round, and phase'
     renderGame();
   });
   await page.locator('#slice2-enter-btn').click();
+  const bidder = await page.evaluate(() => scoreEntryModalState.activePlayer);
   await keyBtn(page, '1').click();
   const readDraft = () => page.evaluate(() => ({
-    phase:scoreEntryModalState.mode.kind, values:Object.values(scoreEntryModalState.values).filter(Boolean)
+    phase:scoreEntryModalState.mode.kind, values:{...scoreEntryModalState.values}
   }));
+  const emptyBids = {Hazel: '', Otis: '', Juniper: ''};
   await page.reload();
   await expect(page.locator('#game-screen')).toBeVisible();
   await page.locator('#slice2-enter-btn').click();
-  expect(await readDraft()).toEqual({phase:'wizard-bids',values:['1']});
+  expect(await readDraft()).toEqual({phase:'wizard-bids',values:{...emptyBids, [bidder]:'1'}});
   await page.reload();
   for (const [patch,phase] of [
     [{wizardPhase:'scoring'},'wizard-tricks'],
@@ -221,7 +280,7 @@ test('Wizard recovery keeps an interrupted bid with its match, round, and phase'
     await expect(page.locator('#game-screen')).toBeVisible();
     await page.evaluate(change=>{Object.assign(currentGame,change);saveData();renderGame();},patch);
     await page.locator('#slice2-enter-btn').click();
-    expect(await readDraft()).toEqual({phase,values:[]});
+    expect(await readDraft()).toEqual({phase,values:emptyBids});
     await page.keyboard.press('Escape');
     await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
   }
@@ -232,19 +291,112 @@ test('discard also clears interrupted scores saved by a visit to Home', async ({
   await liveFiveCrowns(page);
   const before=await committed(page);
   await page.locator('#slice2-enter-btn').click();
+  const firstPlayer = await page.evaluate(() => scoreEntryModalState.activePlayer);
   await keyBtn(page, '7').click();
   await page.evaluate(()=>leaveMatchToTable());
   await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
   await page.reload();
   await expect(page.locator('#game-screen')).toBeVisible();
   await page.locator('#slice2-enter-btn').click();
-  expect(await page.evaluate(()=>Object.values(scoreEntryModalState.values).filter(Boolean))).toEqual(['7']);
+  expect(await page.evaluate(()=>({...scoreEntryModalState.values}))).toEqual({Hazel: '', Otis: '', Juniper: '', [firstPlayer]: '7'});
   page.once('dialog',dialog=>dialog.accept());
   await page.keyboard.press('Escape');
   await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
   await page.reload();
   await expect(page.locator('#game-screen')).toBeVisible();
   await page.locator('#slice2-enter-btn').click();
-  expect(await page.evaluate(()=>Object.values(scoreEntryModalState.values).filter(Boolean))).toEqual([]);
+  expect(await page.evaluate(()=>({...scoreEntryModalState.values}))).toEqual({Hazel: '', Otis: '', Juniper: ''});
   expect(await committed(page)).toEqual(before);
+});
+
+test('stale score sheet refuses submission when the match advances underneath and preserves the old draft', async ({page}) => {
+  await boot(page);
+  await liveFiveCrowns(page);
+  await page.locator('#slice2-enter-btn').click();
+  const firstPlayer = await page.evaluate(() => scoreEntryModalState.activePlayer);
+  const oldScope = await page.evaluate(() => scoreEntryModalState.draftScope);
+  // Enter a full round of stale scores in the open sheet (without submitting yet)
+  for (const d of ['8', '3', '5']) {
+    await keyBtn(page, d).click();
+    if (d !== '5') await page.locator('#score-entry-modal .score-entry-key.next').click();
+  }
+  const staleValues = await page.evaluate(() => ({...scoreEntryModalState.values}));
+
+  // Simulate cloud pull / another device advancing the live match to Round 3 while the Round 2 sheet is open
+  await page.evaluate(() => {
+    currentGame.rounds.push({round: 2, scores: {Hazel: 2, Otis: 4, Juniper: 6}});
+    currentGame.totals = {Hazel: 12, Otis: 4, Juniper: 31};
+    currentGame.currentRound = 3;
+    currentGame.updatedAt = Date.now() + 5000;
+    currentGame.auditLog.push({ts: Date.now(), action: 'R2 scored on another device'});
+  });
+
+  // Clicking Submit on the stale sheet must NOT submit Round 3 or copy old values into Round 3 drafts
+  await page.locator('#score-entry-primary-btn').click();
+  await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
+  const afterStale = await page.evaluate((scope) => ({
+    rounds: currentGame.rounds.length,
+    currentRound: currentGame.currentRound,
+    totals: {...currentGame.totals},
+    currentScoreDrafts: {...(currentGame.currentScoreDrafts || {})},
+    preservedOldDraft: JSON.parse(localStorage.getItem(interruptedEntryKey(scope)) || 'null')
+  }), oldScope);
+  expect(afterStale.rounds).toBe(2);
+  expect(afterStale.currentRound).toBe(3);
+  expect(afterStale.totals).toEqual({Hazel: 12, Otis: 4, Juniper: 31});
+  expect(afterStale.currentScoreDrafts).toEqual({});
+  expect(afterStale.preservedOldDraft?.values).toEqual(staleValues);
+  expect(afterStale.preservedOldDraft?.values?.[firstPlayer]).toBe('8');
+
+  // Reopening entry starts cleanly on Round 3 with empty drafts.
+  await page.locator('#slice2-enter-btn').click();
+  expect(await page.evaluate(() => ({
+    round: scoreEntryModalState.targetToken.round,
+    values: {...scoreEntryModalState.values}
+  }))).toEqual({round: 3, values: {Hazel: '', Otis: '', Juniper: ''}});
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
+
+  // Also test the Canasta / Hand & Foot round-editor path: mutating currentGame underneath blocks stale save.
+  await page.evaluate(() => {
+    const sides = BPGHandFoot.buildSides(['Hazel', 'Otis', 'Juniper', 'Silas'], 'teams');
+    const round1 = BPGHandFoot.persistTeamRound(1, {
+      'Hazel & Otis': {basic: 500, count: 100, got22: false, wentOut: true, cardsLeft: 0},
+      'Juniper & Silas': {basic: 300, count: 50, got22: false, wentOut: false, cardsLeft: 20}
+    }, sides);
+    currentGame = {
+      id: 5509, gameId: 5509, name: 'Hand and Foot',
+      originalRoster: ['Hazel', 'Otis', 'Juniper', 'Silas'],
+      currentRound: 2, maxRounds: 4,
+      handFoot: {format: 'teams', sides},
+      rounds: [round1],
+      totals: {Hazel: 700, Otis: 700, Juniper: 330, Silas: 330},
+      retired: [], currentScoreDrafts: {}, auditLog: [{ts: 1000, action: 'R1 scored'}],
+      updatedAt: 1000, completed: false, winners: []
+    };
+    saveData({fullPersist: true, syncCold: true});
+    goActiveMatch();
+    openHandFootRoundEditor('Hazel & Otis', 0);
+    // Simulate typing a change in the open round editor
+    scoreEntryModalState.values['Hazel & Otis'].basic = '1500';
+    scoreEntryModalState.values['Hazel & Otis'].confirmed.basic = true;
+  });
+
+  const hfEditScope = await page.evaluate(() => scoreEntryModalState.draftScope);
+  // Advance/mutate the live match underneath the open Canasta round editor
+  await page.evaluate(() => {
+    currentGame.updatedAt = 999999;
+    currentGame.auditLog.push({ts: 999999, action: 'R1 updated remotely'});
+  });
+  await page.evaluate(() => submitScoreEntryModal());
+  await expect(page.locator('#score-entry-modal')).toHaveClass(/hidden/);
+
+  const hfAfter = await page.evaluate((scope) => ({
+    r1Hazel: currentGame.rounds[0].scores.Hazel,
+    totals: {...currentGame.totals},
+    preserved: JSON.parse(localStorage.getItem(interruptedEntryKey(scope)) || 'null')
+  }), hfEditScope);
+  expect(hfAfter.r1Hazel).toBe(700);
+  expect(hfAfter.totals).toEqual({Hazel: 700, Otis: 700, Juniper: 330, Silas: 330});
+  expect(hfAfter.preserved?.values?.['Hazel & Otis']?.basic).toBe('1500');
 });

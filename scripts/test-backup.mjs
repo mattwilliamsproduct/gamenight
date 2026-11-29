@@ -414,3 +414,188 @@ test('cloud merge protects local offline Undo and accepts genuinely newer cloud 
   );
   assert.equal(localTsNewerLegacyCloud.next.currentGame.rounds.length, 2, 'stale timestamped local match must accept newer legacy cloud update');
 });
+
+test('mergeCloud reconciles same-ID history rows for paused->finished, corrected cloud results, and intentional reopen', () => {
+  const Scorebook = require('../public/assets/scorebook.js');
+  const Records = require('../public/assets/records-logic.js');
+
+  // 1. Paused local history row reconciles to finished cloud row with same normalized ID (numeric vs string)
+  const pausedToFinished = Backup.mergeCloud(
+    {
+      allPlayers: ['Matt', 'Cat'],
+      players: ['Matt', 'Cat'],
+      history: [{
+        id: 8801,
+        game: 'Five Crowns',
+        date: '11/28/2026',
+        outcome: 'paused',
+        completed: false,
+        gameOver: false,
+        parkedAt: 10000,
+        updatedAt: 10000,
+        originalRoster: ['Matt', 'Cat'],
+        rounds: [{ round: 1, scores: { Matt: 10, Cat: 15 } }],
+        totals: { Matt: 10, Cat: 15 },
+        winners: []
+      }],
+      playerProfiles: {},
+      currentGame: null
+    },
+    {
+      savedAt: new Date(20000).toISOString(),
+      allPlayers: ['Matt', 'Cat'],
+      players: ['Matt', 'Cat'],
+      history: [{
+        id: '8801',
+        game: 'Five Crowns',
+        date: '11/28/2026',
+        outcome: 'finished',
+        completed: true,
+        gameOver: true,
+        finishedAt: 20000,
+        updatedAt: 20000,
+        originalRoster: ['Matt', 'Cat'],
+        rounds: [
+          { round: 1, scores: { Matt: 10, Cat: 15 } },
+          { round: 2, scores: { Matt: 0, Cat: 20 } }
+        ],
+        totals: { Matt: 10, Cat: 35 },
+        winners: ['Matt']
+      }],
+      playerProfiles: {},
+      currentGame: null
+    }
+  );
+  assert.equal(pausedToFinished.next.history.length, 1, 'normalized IDs must reconcile instead of duplicating');
+  assert.equal(pausedToFinished.added.updatedGames, 1);
+  const reconciledFinished = pausedToFinished.next.history[0];
+  assert.equal(reconciledFinished.outcome, 'finished');
+  assert.equal(reconciledFinished.completed, true);
+  assert.deepEqual(reconciledFinished.winners, ['Matt']);
+  assert.equal(Scorebook.isCompletedHistoryMatch(reconciledFinished), true, 'reconciled finished match is no longer paused/resumable');
+  const tally = Records.careerWinTally(pausedToFinished.next.history, { scorebook: Scorebook });
+  assert.equal(tally.players.Matt.wins, 1, 'Passport/career tally credits reconciled finished winner');
+  assert.equal(tally.players.Matt.games, 1);
+
+  // 2. Corrected cloud result (newer updatedAt + updated winners/totals) upgrades older finished local row
+  const correctedCloud = Backup.mergeCloud(
+    {
+      allPlayers: ['Hazel', 'Otis'],
+      players: ['Hazel', 'Otis'],
+      history: [{
+        id: 8802,
+        game: 'Wizard',
+        outcome: 'finished',
+        completed: true,
+        finishedAt: 10000,
+        updatedAt: 10000,
+        rounds: [{ round: 1, bids: { Hazel: 1, Otis: 1 }, actuals: { Hazel: 1, Otis: 0 }, scores: { Hazel: 30, Otis: -10 } }],
+        totals: { Hazel: 30, Otis: -10 },
+        winners: ['Hazel'],
+        auditLog: []
+      }],
+      playerProfiles: {},
+      currentGame: null
+    },
+    {
+      savedAt: new Date(25000).toISOString(),
+      allPlayers: ['Hazel', 'Otis'],
+      players: ['Hazel', 'Otis'],
+      history: [{
+        id: 8802,
+        game: 'Wizard',
+        outcome: 'finished',
+        completed: true,
+        finishedAt: 10000,
+        updatedAt: 25000,
+        rounds: [{ round: 1, bids: { Hazel: 1, Otis: 1 }, actuals: { Hazel: 0, Otis: 1 }, scores: { Hazel: -10, Otis: 30 } }],
+        totals: { Hazel: -10, Otis: 30 },
+        winners: ['Otis'],
+        auditLog: [{ action: 'R1 corrected' }]
+      }],
+      playerProfiles: {},
+      currentGame: null
+    }
+  );
+  assert.equal(correctedCloud.added.updatedGames, 1);
+  assert.deepEqual(correctedCloud.next.history[0].winners, ['Otis']);
+  assert.deepEqual(correctedCloud.next.history[0].totals, { Hazel: -10, Otis: 30 });
+
+  // 3. Newer local correction is NOT overwritten by stale cloud row (even if backup savedAt is newer from another match)
+  const newerLocalKept = Backup.mergeCloud(
+    {
+      allPlayers: ['Hazel', 'Otis'],
+      players: ['Hazel', 'Otis'],
+      history: [{
+        id: 8803,
+        game: 'Wizard',
+        outcome: 'finished',
+        completed: true,
+        updatedAt: 30000,
+        totals: { Hazel: -10, Otis: 30 },
+        winners: ['Otis'],
+        auditLog: [{ action: 'R1 corrected locally' }]
+      }],
+      playerProfiles: {},
+      currentGame: null
+    },
+    {
+      savedAt: new Date(90000).toISOString(),
+      allPlayers: ['Hazel', 'Otis'],
+      players: ['Hazel', 'Otis'],
+      history: [{
+        id: 8803,
+        game: 'Wizard',
+        outcome: 'finished',
+        completed: true,
+        updatedAt: 10000,
+        totals: { Hazel: 30, Otis: -10 },
+        winners: ['Hazel'],
+        auditLog: []
+      }],
+      playerProfiles: {},
+      currentGame: null
+    }
+  );
+  assert.equal(newerLocalKept.added.updatedGames, 0);
+  assert.deepEqual(newerLocalKept.next.history[0].winners, ['Otis']);
+
+  // 4. Intentional reopen (reopenedAt >= finishedAt) wins over stale finished cloud history copy
+  const reopenedPaused = Backup.mergeCloud(
+    {
+      allPlayers: ['Matt', 'Cat'],
+      players: ['Matt', 'Cat'],
+      history: [{
+        id: '8804',
+        game: 'Beat the Heat',
+        outcome: 'paused',
+        completed: false,
+        reopenedAt: 35000,
+        updatedAt: 35000,
+        totals: { Matt: 50, Cat: 55 },
+        winners: []
+      }],
+      playerProfiles: {},
+      currentGame: null
+    },
+    {
+      savedAt: new Date(20000).toISOString(),
+      allPlayers: ['Matt', 'Cat'],
+      players: ['Matt', 'Cat'],
+      history: [{
+        id: '8804',
+        game: 'Beat the Heat',
+        outcome: 'finished',
+        completed: true,
+        finishedAt: 20000,
+        updatedAt: 20000,
+        totals: { Matt: 50, Cat: 68 },
+        winners: ['Matt']
+      }],
+      playerProfiles: {},
+      currentGame: null
+    }
+  );
+  assert.equal(reopenedPaused.next.history[0].outcome, 'paused', 'intentional reopen newer than finishedAt must be preserved');
+  assert.equal(reopenedPaused.next.history[0].reopenedAt, 35000);
+});

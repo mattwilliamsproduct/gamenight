@@ -130,6 +130,7 @@ function createPorchHarness(options = {}) {
   let saveCalls = 0;
   let historyChangedCalls = 0;
   let navUpdatedCalls = 0;
+  let uiRefreshCalls = 0;
 
   const fetchImpl = options.fetch || (async () => ({
     ok: true,
@@ -169,16 +170,20 @@ function createPorchHarness(options = {}) {
     __exports.getFlags = () => ({
       busy: _porchBusy,
       dirty: _porchDirty,
+      saveGen: _porchSaveGen,
+      syncedGen: _porchSyncedGen,
+      reconnectPending: _porchReconnectPending,
       pullSucceeded: _porchPullSucceeded,
       authPaused: _porchAuthPaused,
       applying: _porchApplying,
       hasTimer: !!_porchPushTimer
     });
     __exports.setFlags = (patch) => {
-      if ('dirty' in patch) _porchDirty = patch.dirty;
+      if ('dirty' in patch) setPorchDirty(patch.dirty);
       if ('pullSucceeded' in patch) _porchPullSucceeded = patch.pullSucceeded;
       if ('authPaused' in patch) _porchAuthPaused = patch.authPaused;
       if ('busy' in patch) _porchBusy = patch.busy;
+      if ('reconnectPending' in patch) _porchReconnectPending = patch.reconnectPending;
     };
     __exports.getState = () => ({ allPlayers, players, history, playerProfiles, currentGame });
     __exports.setState = (patch) => {
@@ -232,6 +237,7 @@ function createPorchHarness(options = {}) {
     refreshBackupSummary() {},
     markHistoryChanged() { historyChangedCalls++; },
     updateNavButton() { navUpdatedCalls++; },
+    refreshUiAfterCloudMerge() { uiRefreshCalls++; },
     currentBackupState() { return exportsObj.getState(); },
     saveData() { saveCalls++; },
     setTimeout(fn, delay) {
@@ -257,7 +263,7 @@ function createPorchHarness(options = {}) {
     statusLog,
     timers,
     setPasswordInput: (val) => { passwordInputValue = val; },
-    getCounts: () => ({ saveCalls, historyChangedCalls, navUpdatedCalls })
+    getCounts: () => ({ saveCalls, historyChangedCalls, navUpdatedCalls, uiRefreshCalls })
   };
 }
 
@@ -737,4 +743,323 @@ test('back-to-back hide/pagehide flushes do not double-send, and persisted dirty
   assert.equal(putPayloads[0].playerProfiles.Matt.avatar, 'saved-before-reload.png');
   assert.equal(Object.prototype.hasOwnProperty.call(putPayloads[0], 'gn_porch_dirty'), false, 'persisted dirty key must stay outside backup JSON schema');
   assert.equal(sharedStorage.has('gn_porch_dirty'), false, 'gn_porch_dirty clears once PUT succeeds');
+});
+
+test('in-flight PUT ack never clears a newer mid-PUT edit; newer edit survives reload and reaches cloud', async () => {
+  const sharedStorage = new Map();
+  let resolvePut1 = null;
+  const putPayloadsBeforeReload = [];
+
+  const beforeReload = createPorchHarness({
+    sharedStorage,
+    allPlayers: ['Matt'],
+    players: ['Matt'],
+    history: [{ id: 1, game: 'Five Crowns', totals: { Matt: 30 } }],
+    playerProfiles: { Matt: { avatar: 'v1.png', updatedAt: 1000 } },
+    fetch: async (url, init) => {
+      if (init.method === 'PUT') {
+        putPayloadsBeforeReload.push(JSON.parse(init.body));
+        await new Promise(resolve => { resolvePut1 = resolve; });
+        return { ok: true, status: 200, async json() { return { ok: true, savedAt: new Date().toISOString() }; } };
+      }
+      return { ok: true, status: 200, async json() { return { ok: true, backup: null }; } };
+    }
+  });
+
+  beforeReload.api.setFlags({ pullSucceeded: true });
+  beforeReload.api.schedulePorchPush();
+  // Fire debounce timer to start PUT #1 (carrying v1)
+  const firstTimer = beforeReload.timers.find(t => !t.cleared);
+  assert.ok(firstTimer);
+  const put1Promise = firstTimer.fn();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(beforeReload.api.getFlags().busy, true);
+  assert.equal(putPayloadsBeforeReload.length, 1);
+  assert.equal(putPayloadsBeforeReload[0].playerProfiles.Matt.avatar, 'v1.png');
+
+  // While PUT #1 is still in flight, user makes a newer edit (v2)
+  beforeReload.api.setState({ playerProfiles: { Matt: { avatar: 'v2-mid-put.png', updatedAt: 2000 } } });
+  beforeReload.api.schedulePorchPush();
+  assert.equal(beforeReload.api.getFlags().saveGen > beforeReload.api.getFlags().syncedGen, true);
+
+  // Now PUT #1 succeeds for generation 1 ONLY
+  resolvePut1();
+  await put1Promise;
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(beforeReload.api.getFlags().dirty, true, 'PUT #1 ack must NOT clear dirty state when gen 2 is still unacknowledged');
+  assert.equal(beforeReload.api.getFlags().saveGen > beforeReload.api.getFlags().syncedGen, true);
+  assert.equal(sharedStorage.get('gn_porch_dirty'), '1', 'gn_porch_dirty must stay persisted for the newer mid-PUT edit');
+  assert.equal(beforeReload.api.getFlags().hasTimer, true, 'a follow-up drain timer must be queued for gen 2');
+
+  // Reload the page immediately before the 2.5s timer fires — v2 must survive reload and reach the cloud
+  const putPayloadsAfterReload = [];
+  const afterReload = createPorchHarness({
+    sharedStorage,
+    allPlayers: ['Matt'],
+    players: ['Matt'],
+    history: [{ id: 1, game: 'Five Crowns', totals: { Matt: 30 } }],
+    playerProfiles: { Matt: { avatar: 'v2-mid-put.png', updatedAt: 2000 } },
+    fetch: async (url, init) => {
+      if (init.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return {
+              ok: true,
+              backup: {
+                savedAt: new Date(1500).toISOString(),
+                allPlayers: ['Matt'],
+                players: ['Matt'],
+                history: [{ id: 1, game: 'Five Crowns', totals: { Matt: 30 } }],
+                playerProfiles: { Matt: { avatar: 'v1.png', updatedAt: 1000 } },
+                currentGame: null
+              }
+            };
+          }
+        };
+      }
+      if (init.method === 'PUT') {
+        putPayloadsAfterReload.push(JSON.parse(init.body));
+        return { ok: true, status: 200, async json() { return { ok: true, savedAt: new Date().toISOString() }; } };
+      }
+      throw new Error(`Unexpected method ${init.method}`);
+    }
+  });
+
+  assert.equal(afterReload.api.getFlags().saveGen > afterReload.api.getFlags().syncedGen, true, 'startup with gn_porch_dirty=1 must initialize saveGen > syncedGen');
+  await afterReload.api.pullPorchCloud();
+  await new Promise(resolve => setTimeout(resolve, 15));
+
+  assert.equal(putPayloadsAfterReload.length, 1, 'reloaded page must upload the unacknowledged v2 edit');
+  assert.equal(putPayloadsAfterReload[0].playerProfiles.Matt.avatar, 'v2-mid-put.png');
+  assert.equal(sharedStorage.has('gn_porch_dirty'), false, 'gn_porch_dirty clears once v2 PUT succeeds');
+});
+
+test('online reconnect during an active request drains after settle, while transient 5xx failures never spin in a tight loop', async () => {
+  // (a) online event during an in-flight failing PUT is queued and drains ONCE after settle
+  let resolvePut1 = null;
+  let putAttempt = 0;
+  const reconnectHarness = createPorchHarness({
+    fetch: async (url, init) => {
+      if (init.method === 'PUT') {
+        putAttempt += 1;
+        if (putAttempt === 1) {
+          await new Promise(resolve => { resolvePut1 = resolve; });
+          throw new Error('network dropped');
+        }
+        return { ok: true, status: 200, async json() { return { ok: true }; } };
+      }
+      return { ok: true, status: 200, async json() { return { ok: true, backup: null }; } };
+    }
+  });
+  reconnectHarness.api.setFlags({ pullSucceeded: true, dirty: true });
+  const firstPush = reconnectHarness.api.pushPorchCloud();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(reconnectHarness.api.getFlags().busy, true);
+
+  // online arrives while PUT #1 is still in flight
+  reconnectHarness.api.retryPorchCloudOnReconnect();
+  assert.equal(reconnectHarness.api.getFlags().reconnectPending, true);
+
+  resolvePut1();
+  await firstPush;
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.equal(putAttempt, 2, 'queued reconnect event must trigger follow-up PUT once in-flight request settles');
+  assert.equal(reconnectHarness.api.getFlags().dirty, false);
+  assert.equal(reconnectHarness.api.getFlags().reconnectPending, false);
+
+  // (b) Transient 500 failure WITHOUT reconnect must NOT spin in a tight loop in finally
+  let failingAttempts = 0;
+  const noSpinHarness = createPorchHarness({
+    fetch: async () => {
+      failingAttempts += 1;
+      return { ok: false, status: 500, async json() { return { error: 'redis down' }; } };
+    }
+  });
+  noSpinHarness.api.setFlags({ pullSucceeded: true, dirty: true });
+  await noSpinHarness.api.pushPorchCloud();
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.equal(failingAttempts, 1, '500 failure must not spin in a tight retry loop');
+  assert.equal(noSpinHarness.api.getFlags().dirty, true);
+  assert.equal(noSpinHarness.api.getFlags().hasTimer, false);
+});
+
+test('pullPorchCloud persists and refreshes UI when a paused local history row reconciles to a finished cloud match', async () => {
+  const harness = createPorchHarness({
+    allPlayers: ['Matt', 'Cat'],
+    players: ['Matt', 'Cat'],
+    history: [{
+      id: 7704,
+      game: 'Five Crowns',
+      outcome: 'paused',
+      completed: false,
+      gameOver: false,
+      parkedAt: 1000,
+      updatedAt: 1000,
+      rounds: [{ round: 1, scores: { Matt: 5, Cat: 10 } }],
+      totals: { Matt: 5, Cat: 10 },
+      winners: []
+    }],
+    currentGame: null,
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          ok: true,
+          backup: {
+            savedAt: new Date(5000).toISOString(),
+            allPlayers: ['Matt', 'Cat'],
+            players: ['Matt', 'Cat'],
+            history: [{
+              id: '7704',
+              game: 'Five Crowns',
+              outcome: 'finished',
+              completed: true,
+              gameOver: true,
+              finishedAt: 5000,
+              updatedAt: 5000,
+              rounds: [{ round: 1, scores: { Matt: 5, Cat: 10 } }, { round: 2, scores: { Matt: 0, Cat: 15 } }],
+              totals: { Matt: 5, Cat: 25 },
+              winners: ['Matt']
+            }],
+            playerProfiles: {},
+            currentGame: null
+          }
+        };
+      }
+    })
+  });
+
+  const res = await harness.api.pullPorchCloud();
+  assert.equal(res.historyChanged, true, 'reconciled same-ID history upgrade must report historyChanged');
+  assert.equal(harness.api.getState().history.length, 1);
+  assert.equal(harness.api.getState().history[0].completed, true);
+  assert.equal(harness.api.getState().history[0].outcome, 'finished');
+  assert.deepEqual(harness.api.getState().history[0].winners, ['Matt']);
+  assert.equal(harness.getCounts().saveCalls, 1);
+  assert.equal(harness.getCounts().historyChangedCalls, 1);
+  assert.equal(harness.getCounts().uiRefreshCalls, 1);
+});
+
+test('stale score-sheet guard blocks submission across standard entry and Hand & Foot round editor while preserving drafts', () => {
+  const start = indexHtml.indexOf('function interruptedEntryKey(scope){');
+  const end = indexHtml.indexOf('function scoreEntryStateJson(){', start);
+  assert.ok(start > 0 && end > start, 'Could not locate interrupted-entry / stale-sheet helper block');
+  const guardBlock = indexHtml.slice(start, end);
+
+  const storage = new Map();
+  const toasts = [];
+  let closedCount = 0;
+
+  const sandbox = {
+    GN_QA_MODE: false,
+    gnKey: k => k,
+    localStorage: {
+      getItem: k => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+      removeItem: k => storage.delete(k)
+    },
+    currentGame: {
+      id: 5501,
+      gameId: 5501,
+      name: 'Five Crowns',
+      currentRound: 2,
+      rounds: [{ round: 1, scores: { Hazel: 10, Otis: 0 } }],
+      updatedAt: 1000,
+      auditLog: [{ action: 'R1' }]
+    },
+    scoreEntryModalState: null,
+    getScoreEntryMode: () => ({ kind: 'scores' }),
+    isMatchOver: () => false,
+    scoreEntryStateJson: () => JSON.stringify(sandbox.scoreEntryModalState?.values || {}),
+    closeScoreEntryModalOnly: () => { closedCount += 1; sandbox.scoreEntryModalState = null; },
+    toast: (msg) => { toasts.push(msg); },
+    JSON,
+    Number,
+    String,
+    Array,
+    Object
+  };
+
+  vm.runInNewContext(`
+    ${guardBlock}
+    __api = {
+      interruptedEntryKey,
+      interruptedEntryScope,
+      scoreEntryTargetToken,
+      isScoreEntryStateCurrent,
+      serializeInterruptedEntry,
+      hasMeaningfulScoreEntryChanges,
+      persistInterruptedEntry,
+      readInterruptedEntry,
+      handleStaleScoreEntryModal,
+      handleLiveMatchChangedUnderScoreEntry
+    };
+  `, sandbox);
+
+  const api = sandbox.__api;
+
+  // 1. Acknowledge/skip/active-seat-only change (without changing values) must persist on refresh
+  const scope = api.interruptedEntryScope();
+  const token = api.scoreEntryTargetToken(sandbox.currentGame, { kind: 'scores' }, null);
+  sandbox.scoreEntryModalState = {
+    mode: { kind: 'scores' },
+    values: { Hazel: '', Otis: '' },
+    acknowledged: { Hazel: false, Otis: false },
+    skipped: {},
+    skippedPass: false,
+    dirty: {},
+    rates: null,
+    activePlayer: 'Hazel',
+    activeField: 'cardPoints',
+    draftScope: scope,
+    targetToken: token,
+    lastDraft: null,
+    parkedDraft: false
+  };
+  sandbox.scoreEntryModalState.initialJson = sandbox.scoreEntryStateJson();
+  sandbox.scoreEntryModalState.initialDraft = api.serializeInterruptedEntry(sandbox.scoreEntryModalState);
+  sandbox.scoreEntryModalState.initialAcknowledgedJson = JSON.stringify(sandbox.scoreEntryModalState.acknowledged);
+  sandbox.scoreEntryModalState.initialSkippedJson = JSON.stringify(sandbox.scoreEntryModalState.skipped);
+  sandbox.scoreEntryModalState.initialDirtyJson = JSON.stringify(sandbox.scoreEntryModalState.dirty);
+
+  // Unchanged sheet does not write empty draft
+  api.persistInterruptedEntry();
+  assert.equal(api.readInterruptedEntry(scope), null);
+
+  // Skip-only + seat change persists full draft state
+  sandbox.scoreEntryModalState.skipped.Hazel = true;
+  sandbox.scoreEntryModalState.activePlayer = 'Otis';
+  api.persistInterruptedEntry();
+  const savedSkipOnly = api.readInterruptedEntry(scope);
+  assert.equal(savedSkipOnly.skipped.Hazel, true);
+  assert.equal(savedSkipOnly.activePlayer, 'Otis');
+  assert.equal(api.hasMeaningfulScoreEntryChanges(sandbox.scoreEntryModalState), true);
+
+  // 2. When currentGame advances underneath an open sheet, token check fails, old draft is preserved, modal closes
+  sandbox.scoreEntryModalState.values = { Hazel: '8', Otis: '3' };
+  assert.equal(api.isScoreEntryStateCurrent(sandbox.scoreEntryModalState), true);
+  sandbox.currentGame.rounds.push({ round: 2, scores: { Hazel: 2, Otis: 4 } });
+  sandbox.currentGame.currentRound = 3;
+  sandbox.currentGame.updatedAt = 2000;
+  sandbox.currentGame.auditLog.push({ action: 'R2' });
+
+  assert.equal(api.isScoreEntryStateCurrent(sandbox.scoreEntryModalState), false);
+  assert.equal(api.handleLiveMatchChangedUnderScoreEntry('cloud'), true);
+  assert.equal(closedCount, 1);
+  assert.equal(sandbox.scoreEntryModalState, null);
+  assert.deepEqual(api.readInterruptedEntry(scope).values, { Hazel: '8', Otis: '3' });
+  assert.match(toasts[0], /reopen entry/i);
+
+  // 3. Hand & Foot round-editor token invalidates when match revision changes underneath
+  const hfToken = api.scoreEntryTargetToken(sandbox.currentGame, { kind: 'hand-foot' }, 0);
+  assert.equal(hfToken.editingRoundIndex, 0);
+  assert.equal(hfToken.editingRoundNumber, 1);
+  assert.equal(api.isScoreEntryStateCurrent({ targetToken: hfToken }), true);
+  sandbox.currentGame.updatedAt = 3000;
+  assert.equal(api.isScoreEntryStateCurrent({ targetToken: hfToken }), false);
 });

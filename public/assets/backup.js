@@ -331,8 +331,105 @@
     if (!reopenedTs) return false;
     const remoteTs = parseTimestampMs(remoteHistoryEntry?.finishedAt)
       || parseTimestampMs(remoteHistoryEntry?.completedAt)
+      || parseTimestampMs(remoteHistoryEntry?.updatedAt)
       || remoteFallbackTs;
     return remoteTs === 0 || reopenedTs >= remoteTs;
+  }
+
+  function historyRevisionTs(match) {
+    return parseTimestampMs(match?.updatedAt)
+      || parseTimestampMs(match?.finishedAt)
+      || parseTimestampMs(match?.completedAt)
+      || parseTimestampMs(match?.parkedAt)
+      || 0;
+  }
+
+  function historyProgress(match) {
+    return {
+      audit: Array.isArray(match?.auditLog) ? match.auditLog.length : 0,
+      rounds: Array.isArray(match?.rounds) ? match.rounds.length : 0,
+      counted: match?.countResult === true ? 1 : 0,
+      winners: Array.isArray(match?.winners) ? match.winners.length : 0
+    };
+  }
+
+  function shouldTakeRemoteHistoryMatch(localMatch, remoteMatch, remoteFallbackTs) {
+    if (!remoteMatch || typeof remoteMatch !== 'object') return false;
+    if (!localMatch || typeof localMatch !== 'object') return true;
+    const localFinished = isFinishedHistoryMatch(localMatch);
+    const remoteFinished = isFinishedHistoryMatch(remoteMatch);
+
+    // Explicit completion vs. intentional reopen rule when one copy is paused and the other is finished.
+    if (remoteFinished && !localFinished) {
+      return !isIntentionallyReopened(localMatch, remoteMatch, remoteFallbackTs);
+    }
+    if (localFinished && !remoteFinished) {
+      return isIntentionallyReopened(remoteMatch, localMatch, 0);
+    }
+
+    // Same completion state (both finished or both paused): compare explicit row revision timestamps first.
+    const localTs = historyRevisionTs(localMatch);
+    const remoteTs = historyRevisionTs(remoteMatch);
+    if (localTs > 0 && remoteTs > 0 && remoteTs !== localTs) {
+      return remoteTs > localTs;
+    }
+    if (localTs === 0 && remoteTs > 0) {
+      return true;
+    }
+
+    const lp = historyProgress(localMatch);
+    const rp = historyProgress(remoteMatch);
+    if (rp.audit !== lp.audit) return rp.audit > lp.audit;
+    if (rp.rounds !== lp.rounds) return rp.rounds > lp.rounds;
+    if (localTs === 0 && remoteTs === 0 && rp.counted !== lp.counted) return rp.counted > lp.counted;
+    return false;
+  }
+
+  function reconcileCloudHistory(localHistory, remoteHistory, remoteFallbackTs) {
+    const merged = [];
+    const indexByKey = new Map();
+    let addedGames = 0;
+    let updatedGames = 0;
+    const byGame = {};
+
+    (Array.isArray(localHistory) ? localHistory : []).forEach(match => {
+      if (!match || typeof match !== 'object') return;
+      const key = matchIdKey(match);
+      if (key) {
+        if (indexByKey.has(key)) {
+          const prevIdx = indexByKey.get(key);
+          if (shouldTakeRemoteHistoryMatch(merged[prevIdx], match, 0)) {
+            merged[prevIdx] = match;
+          }
+          return;
+        }
+        indexByKey.set(key, merged.length);
+      }
+      merged.push(match);
+    });
+
+    (Array.isArray(remoteHistory) ? remoteHistory : []).forEach(match => {
+      if (!match || typeof match !== 'object') return;
+      const key = matchIdKey(match);
+      if (key && indexByKey.has(key)) {
+        const idx = indexByKey.get(key);
+        const current = merged[idx];
+        if (shouldTakeRemoteHistoryMatch(current, match, remoteFallbackTs)) {
+          if (JSON.stringify(current) !== JSON.stringify(match)) {
+            merged[idx] = match;
+            updatedGames += 1;
+          }
+        }
+        return;
+      }
+      if (key) indexByKey.set(key, merged.length);
+      merged.push(match);
+      addedGames += 1;
+      const name = match.game || 'Unknown';
+      byGame[name] = (byGame[name] || 0) + 1;
+    });
+
+    return { history: merged, addedGames, updatedGames, byGame };
   }
 
   function mergeCloud(local, remote) {
@@ -342,6 +439,8 @@
     const remoteFallbackTs = parseTimestampMs(remote.savedAt) || parseTimestampMs(remote.exportedAt);
     const localHistory = Array.isArray(local?.history) ? local.history : [];
     const remoteHistory = Array.isArray(remote?.history) ? remote.history : [];
+    const reconciled = reconcileCloudHistory(localHistory, remoteHistory, remoteFallbackTs);
+
     const localFinishedIds = new Set(localHistory.filter(isFinishedHistoryMatch).map(matchIdKey).filter(Boolean));
     const remoteFinishedById = new Map();
     remoteHistory.forEach(match => {
@@ -366,12 +465,12 @@
       remoteLiveId && (localFinishedIds.has(remoteLiveId) || remoteFinishedById.has(remoteLiveId))
     );
 
-    const localForMerge = Object.assign({}, local || {});
+    const localForMerge = Object.assign({}, local || {}, { history: reconciled.history.slice() });
     if (localLiveIsStaleFinished) {
       localForMerge.currentGame = null;
     }
 
-    const incoming = Object.assign({}, remote);
+    const incoming = Object.assign({}, remote, { history: [] });
     if (remoteLiveIsStaleFinished) {
       delete incoming.currentGame;
     } else if (
@@ -383,6 +482,11 @@
     }
 
     const result = mergeBackup(localForMerge, incoming);
+    result.added.games += reconciled.addedGames;
+    result.added.updatedGames = reconciled.updatedGames;
+    Object.keys(reconciled.byGame).forEach(name => {
+      result.added.byGame[name] = (result.added.byGame[name] || 0) + reconciled.byGame[name];
+    });
     // If local intentionally reopened a finished match, keep it active and drop the stale finished copy.
     if (localLive && localLiveId && remoteFinishedById.has(localLiveId) && !localLiveFinishedInRemote) {
       result.next.history = result.next.history.filter(match => matchIdKey(match) !== localLiveId);
@@ -395,6 +499,7 @@
         result.next.currentGame = null;
       }
     }
+    result.added.device = summarizeHistory(result.next.history);
     result.next.playerProfiles = mergeCloudProfiles(local?.playerProfiles, remote.playerProfiles, remoteFallbackTs);
     return result;
   }
