@@ -1073,6 +1073,7 @@
   // Wins, games played, win rate, and win/loss streak. A counted early or uncertain result is included. A pause is not.
   // A game with no scored rounds never counts: there is no result to count.
   function countsForTallies(match) {
+    if (match && (match.conceded || match.calledGame) && Array.isArray(match.winners) && match.winners.length > 0) return true;
     const outcome = resolveOutcome(match);
     if (outcome === 'finished') return true;
     if (outcome === 'ended_early' || outcome === 'uncertain') return !hasNoScoredRounds(match) && resultIsCounted(match);
@@ -1083,8 +1084,9 @@
     return countsForTallies(match);
   }
 
-  // Full-game score records. Counting a winner does not make a partial total eligible.
+  // Full-game score records. Counting a winner does not make a partial or conceded total eligible.
   function countsForScoreMagnitude(match) {
+    if (match && (match.conceded || match.calledGame)) return false;
     return resolveOutcome(match) === 'finished';
   }
 

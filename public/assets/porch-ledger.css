@@ -6436,3 +6436,296 @@ html.porch-ledger.slice2-tv .s2-quick-add-clear[hidden] {
     border-radius: 9px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v1.1 Table-Play Upgrades:
+   - Head-to-Head Team Canasta Scorecard (#hf-team-board)
+   - Canasta Live Workspace Console + Soft-Confirm Zeros (#hf-zero-confirm)
+   - Compact Team Rows in Records -> Past nights
+   - Sub In / Cover Seat & Call Game / Concede modals + badges
+   ═══════════════════════════════════════════════════════════════════════ */
+html.porch-ledger.slice2-tv #hf-team-board:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--ledger-line);
+  background: linear-gradient(180deg, rgba(255, 250, 240, 0.92) 0%, rgba(247, 239, 224, 0.72) 100%);
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(15, 118, 110, 0.10);
+  border: 1px solid rgba(15, 118, 110, 0.28);
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-banner-round {
+  font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+  font-weight: 800;
+  color: var(--ledger-ink);
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-banner-meld {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--ledger-teal-deep);
+  color: #fff;
+  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fffdf8;
+  border: 1.5px solid var(--ledger-line);
+  box-shadow: 0 3px 10px rgba(16, 42, 67, 0.06);
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-card.is-leader {
+  background: linear-gradient(180deg, #f1faf6 0%, #e5f5ee 100%);
+  border-color: rgba(15, 118, 110, 0.45);
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-avatars {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 2px solid #fffdf8;
+  margin-left: -10px;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-avatar:first-child {
+  margin-left: 0;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-names {
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+  font-weight: 900;
+  color: var(--ledger-ink);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-status {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ledger-teal-deep);
+  margin-top: 2px;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-score {
+  flex: 0 0 auto;
+  font-size: clamp(1.75rem, 3vw, 2.8rem);
+  font-weight: 900;
+  color: var(--ledger-ink);
+  line-height: 1;
+}
+
+html.porch-ledger.slice2-tv .hf-h2h-card.is-leader .hf-h2h-score {
+  color: var(--ledger-teal-deep);
+}
+
+@media (max-width: 760px) {
+  html.porch-ledger.slice2-tv .hf-h2h-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Canasta live workspace console: slightly wider modal + crisp soft-confirm banner */
+@media (min-width: 761px) {
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry > .bp-modal-panel {
+    width: min(1160px, calc(100vw - 24px)) !important;
+    max-width: min(1160px, calc(100vw - 24px)) !important;
+  }
+}
+
+html.porch-ledger.slice2-tv #hf-zero-confirm {
+  background: #fff7e6;
+  border: 1.5px solid #d99b26;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  color: #4a3008;
+  font-weight: 700;
+}
+
+/* Compact Team Rows in Records -> Past nights */
+html.porch-ledger.slice2-tv .s2-night-team-avatars {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+html.porch-ledger.slice2-tv .s2-night-team-avatars .s2-mini-avatar {
+  margin-left: -8px;
+  border: 1.5px solid #fffaf1;
+}
+
+html.porch-ledger.slice2-tv .s2-night-team-avatars .s2-mini-avatar:first-child {
+  margin-left: 0;
+}
+
+html.porch-ledger.slice2-tv .s2-night-badge-called {
+  background: rgba(198, 146, 59, 0.18) !important;
+  color: #6c460c !important;
+  border: 1px solid rgba(198, 146, 59, 0.45);
+}
+
+html.porch-ledger.slice2-tv .s2-night-badge-sub {
+  background: rgba(15, 118, 110, 0.12) !important;
+  color: var(--ledger-teal-deep) !important;
+}
+
+/* Sub In badge & modals */
+html.porch-ledger.slice2-tv .bp-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.13);
+  border: 1px solid rgba(15, 118, 110, 0.34);
+  color: var(--ledger-teal-deep);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-active-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-active-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 118, 110, 0.08);
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  font-size: 0.92rem;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-form,
+html.porch-ledger.slice2-tv .bp-call-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-field-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ledger-muted);
+}
+
+html.porch-ledger.slice2-tv .bp-sub-select,
+html.porch-ledger.slice2-tv .bp-sub-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #c7b89f;
+  background: #fffdf8;
+  color: var(--ledger-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html.porch-ledger.slice2-tv .bp-sub-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 118, 110, 0.34);
+  background: rgba(15, 118, 110, 0.08);
+  color: var(--ledger-teal-deep);
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+html.porch-ledger.slice2-tv .bp-call-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html.porch-ledger.slice2-tv .bp-call-mode-btn {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid #c7b89f;
+  background: #f5ecdc;
+  color: var(--ledger-ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+html.porch-ledger.slice2-tv .bp-call-mode-btn.is-active {
+  background: var(--ledger-teal-deep);
+  border-color: var(--ledger-teal-deep);
+  color: #fff;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}

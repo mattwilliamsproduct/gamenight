@@ -578,6 +578,28 @@
     }) : [];
     const rounds = scoringRoundCount(match, scorebook);
     const standings = nightStandings(match, helpers, {winners, noPlaces: !!status && status.noResult});
+    const teamStandings = (() => {
+      if (match.game !== 'Hand and Foot' || !match.handFoot || match.handFoot.format !== 'teams' || !Array.isArray(match.handFoot.sides) || match.handFoot.sides.length < 2) return null;
+      const sides = match.handFoot.sides.filter((s) => Array.isArray(s) && s.length);
+      if (sides.length < 2) return null;
+      const winSet = new Set(winners || []);
+      const rows = sides.map((members) => {
+        const score = Number(match.totals && match.totals[members[0]] != null ? match.totals[members[0]] : 0);
+        const label = members.length <= 2 ? members.join(' & ') : `${members.slice(0, -1).join(', ')} & ${members[members.length - 1]}`;
+        return {
+          members,
+          name: label,
+          score,
+          isWinner: members.some((m) => winSet.has(m))
+        };
+      }).sort((a, b) => b.score - a.score);
+      rows.forEach((row, idx) => {
+        row.place = idx > 0 && rows[idx - 1].score === row.score ? rows[idx - 1].place : idx + 1;
+      });
+      return rows;
+    })();
+    const substitutions = Array.isArray(match.substitutions) ? match.substitutions.filter(Boolean) : [];
+    const conceded = !!(match.conceded || match.calledGame);
     return {
       id: match.id,
       game: match.game,
@@ -587,6 +609,8 @@
       incomplete,
       endedEarly,
       endedEarlyLabel,
+      conceded,
+      substitutions,
       countOverride: match.countResult === true || match.countOverride === true,
       counted: status ? status.counted : true,
       countLabel: status ? status.countLabel : '',
@@ -602,6 +626,7 @@
       winners,
       winnerText: incomplete || !showsWinners ? '' : winnerText(winners, standings),
       standings,
+      teamStandings,
       showResume: shouldShowResume(match, scorebook),
       showScorecard: true,
       showFinal: !incomplete
@@ -1847,8 +1872,12 @@
       : (earlyText || `${model.rounds} round${model.rounds === 1 ? '' : 's'}`);
     const badges = [
       model.incomplete ? `<span class="s2-night-badge">${esc(labels.unfinished)}</span>` : '',
+      model.conceded ? '<span class="s2-night-badge s2-night-badge-called">Called / Conceded</span>' : '',
       model.assisted ? '<span class="s2-night-badge">Wheel used</span>' : '',
-      model.retired.length ? `<span class="s2-night-badge">Left early · ${esc(model.retired.join(', '))}</span>` : ''
+      model.retired.length ? `<span class="s2-night-badge">Left early · ${esc(model.retired.join(', '))}</span>` : '',
+      model.substitutions && model.substitutions.length
+        ? `<span class="s2-night-badge s2-night-badge-sub">Sub · ${esc(model.substitutions.map((s) => `${s.subPlayerId} for ${s.originalPlayerId} (R${s.startRound}${s.endRound && s.endRound !== s.startRound ? `–R${s.endRound}` : ''})`).join(', '))}</span>`
+        : ''
     ].join('');
     const ranked = shown.filter((row) => !row.leftEarly && !row.retired);
     const leftEarlyRows = shown.filter((row) => row.leftEarly || row.retired);
@@ -1858,13 +1887,21 @@
     const uncountedLabel = uncounted && ranked.length
       ? `<li class="s2-night-left-label s2-night-uncounted-label">${esc(model.incomplete ? 'Scores so far · not counted' : 'Scores when it stopped · not counted')}</li>`
       : '';
-    const rankedHtml = uncountedLabel + ranked.map((row) => `<li class="s2-night-finish${row.isWinner ? ' is-winner' : ''}">
+    const useTeams = Array.isArray(model.teamStandings) && model.teamStandings.length >= 2;
+    const rankedHtml = useTeams
+      ? uncountedLabel + model.teamStandings.map((team) => `<li class="s2-night-finish s2-night-finish-team${team.isWinner ? ' is-winner' : ''}">
+          <span class="s2-night-place"${uncounted ? ' aria-hidden="true"' : ''}>${uncounted ? '' : esc(densePlaceLabel(team.place))}</span>
+          <span class="s2-night-team-avatars">${team.members.map((m) => avatar(m, 'avatar-img s2-mini-avatar')).join('')}</span>
+          <span class="player-name-label">${esc(team.name)}</span>
+          <strong>${esc(Number(team.score).toLocaleString())}</strong>
+        </li>`).join('')
+      : uncountedLabel + ranked.map((row) => `<li class="s2-night-finish${row.isWinner ? ' is-winner' : ''}">
       <span class="s2-night-place"${uncounted ? ' aria-hidden="true"' : ''}>${uncounted ? '' : esc(densePlaceLabel(row.place))}</span>
       ${avatar(row.name, 'avatar-img s2-mini-avatar')}
       <span class="player-name-label">${esc(row.name)}</span>
       <strong>${esc(scoreLabel(row.score))}</strong>
     </li>`).join('');
-    const leftHtml = leftEarlyRows.length
+    const leftHtml = !useTeams && leftEarlyRows.length
       ? `<li class="s2-night-left-label">Left early</li>` + leftEarlyRows.map((row) => `<li class="s2-night-finish is-left-early">
       <span class="s2-night-place" aria-hidden="true"></span>
       ${avatar(row.name, 'avatar-img s2-mini-avatar')}
@@ -1877,7 +1914,7 @@
     const winner = model.incomplete
       ? ''
       : `<p class="s2-night-winner${model.winnerText ? '' : ' is-no-winner'}">${esc(model.winnerText || model.noWinnerText || 'No winner stored')}</p>`;
-    const expand = more > 0
+    const expand = !useTeams && more > 0
       ? `<button type="button" class="s2-night-more" data-s2-action="night-expand" data-s2-id="${id}">Show all ${model.standings.length}</button>`
       : '';
     const resume = model.showResume

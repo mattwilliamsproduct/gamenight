@@ -58,7 +58,7 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('#hf-keypad-help')).toBeVisible();
   await expect(page.locator('#hf-keypad-help')).toContainText('Red 3s, clean, dirty, and sevens.');
   await expect(page.locator('.hf-team-card .hf-help')).toHaveCount(0);
-  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await saveShot(page, 'canasta-empty-1024x768-chromium');
 
   await press(page, '1600');
@@ -69,7 +69,7 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveAttribute('data-ready', '0');
   await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toHaveText('Basic 1600 + Count -40 + Got the 22 100');
   await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('1660');
-  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await saveShot(page, 'canasta-partial-1024x768-chromium');
 
   await page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]').click();
@@ -101,25 +101,29 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]')).not.toBeChecked();
 });
 
-test('a confirmed zero can submit and a blank cannot', async ({page}) => {
+test('soft-confirm zeros allows submitting blank Canasta fields with 1-tap confirm', async ({page}) => {
   await page.setViewportSize({width: 1024, height: 768});
   await openCanasta(page, ['Ann', 'Bo']);
-  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
-  await press(page, '0');
-  await press(page, '0');
-  await page.evaluate(() => scoreEntryKey('0'));
-  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
-  await page.evaluate(() => scoreEntryNext());
-  await press(page, '0');
-  await press(page, '0');
-  // Typing the final team's last valid value unlocks Submit immediately without an extra Next tap.
-  await page.evaluate(() => scoreEntryKey('0'));
+  // Submit is never hard-blocked on blank fields.
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
-  await submitEntry(page);
+  await press(page, '500');
+  await page.locator('#score-entry-primary-btn').click();
+  await expect(page.locator('#hf-zero-confirm')).toBeVisible();
+  await expect(page.locator('#hf-zero-confirm')).toContainText(/Ann \(Count, Cards left\)/);
+  await expect(page.locator('#hf-zero-confirm')).toContainText(/Bo \(Basic, Count, Cards left\)/);
+  // Go back dismisses the soft-confirm without submitting.
+  await page.locator('#hf-zero-confirm-cancel').click();
+  await expect(page.locator('#hf-zero-confirm')).toBeHidden();
+  await expect(page.locator('#score-entry-modal')).toBeVisible();
+  // Submit as 0 fills blanks with 0 and submits cleanly.
+  await page.locator('#score-entry-primary-btn').click();
+  await page.locator('#hf-zero-confirm-ok').click();
+  await expect(page.locator('#score-entry-modal')).toBeHidden();
   const game = await readGame(page);
-  expect(game.rounds[0].scores.Ann).toBe(0);
+  expect(game.rounds[0].scores.Ann).toBe(500);
   expect(game.rounds[0].scores.Bo).toBe(0);
   expect(game.rounds[0].handFootParts.Ann.cardsLeft).toBe(0);
+  expect(game.rounds[0].handFootParts.Bo.basic).toBe(0);
 });
 
 test('phone keeps entries when switching teams and reviews both totals', async ({page}) => {
@@ -486,16 +490,17 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await card1.locator('input[data-check="got22"][data-player="Theo"]').click();
   await expect(card1.locator('.hf-bonus-badge')).toHaveText('+200');
 
-  // Finish Team 2 completely while leaving Team 1 missing only Cards left -> explicit blocker note names Team 1.
+  // Finish Team 2 completely while leaving Team 1 missing only Cards left -> Submit stays enabled and prompts soft-confirm.
   await card2.locator('.hf-num[data-field="basic"]').click();
   await press(page, '300');
   await press(page, '50');
   await card2.locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
-  await expect(page.locator('#score-entry-zero-note')).toContainText(/Fill Cards left \(or Went out\) for Nora, Theo & Ruby\./);
-  await expect(page.locator('#score-entry-zero-note')).not.toContainText(/remaining players will submit as 0/i);
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  await page.locator('#score-entry-primary-btn').click();
+  await expect(page.locator('#hf-zero-confirm')).toContainText(/Nora, Theo & Ruby \(Cards left\)/);
+  await page.locator('#hf-zero-confirm-cancel').click();
 
-  // Typing Team 1 Cards left = 25 unlocks Submit immediately without an extra Next tap!
+  // Typing Team 1 Cards left = 25 submits immediately without soft-confirm.
   await card1.locator('.hf-num[data-field="cardsLeft"]').click();
   await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^2$/}).click();
   await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
@@ -510,13 +515,73 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   expect(game.rounds[0].handFootParts.Nora.got22Players).toEqual(['Nora', 'Ruby']);
   expect(game.rounds[0].scores.Priya).toBe(450);
 
-  // Verify Round 3 displays a prominent 120 meld minimum on both the scoreboard header and score-entry header.
+  // Verify head-to-head Team Canasta scoreboard + Round 3 120 meld minimum on board and score-entry.
   await page.evaluate(() => {
     currentGame.currentRound = 3;
     renderGame();
     if (window.BPGSlice2) BPGSlice2.refresh('game');
   });
+  await expect(page.locator('#hf-team-board')).toBeVisible();
+  await expect(page.locator('#hf-team-board .hf-h2h-banner-meld')).toHaveText('120 to meld');
+  await expect(page.locator('#hf-team-board .hf-h2h-card')).toHaveCount(2);
   await expect(page.locator('#slice2-board-bar .s2-board-context-wild')).toContainText(/Meld\s+120/);
   await page.locator('#slice2-enter-btn').click();
   await expect(page.locator('#score-entry-context .se-context-pill')).toHaveText('Meld minimum 120');
+  await page.locator('#score-entry-modal').getByRole('button', {name: 'Cancel'}).click();
+
+  // Actions -> Reorder table works on Team Canasta and preserves scores.
+  await page.locator('#actions-btn').click();
+  await expect(page.locator('#actions-reorder-btn')).toBeVisible();
+  await page.locator('#actions-reorder-btn').click();
+  await expect(page.locator('#reorder-players-modal')).toBeVisible();
+  await page.locator('#reorder-players-list .reorder-step-btn[aria-label="Move down"]').first().click();
+  await page.locator('#reorder-players-modal').getByRole('button', {name: /Save|Apply|Update/i}).click();
+  await expect(page.locator('#reorder-players-modal')).toBeHidden();
+  const afterReorder = await readGame(page);
+  expect(afterReorder.totals.Nora).toBe(775);
+  expect(afterReorder.totals.Priya).toBe(450);
+
+  // Actions -> Sub in + Return to seat records substitution cleanly.
+  await page.locator('#actions-btn').click();
+  await page.locator('#actions-sub-in-btn').click();
+  await expect(page.locator('#sub-in-modal')).toBeVisible();
+  await page.locator('#sub-original-select').selectOption('Nora');
+  await page.locator('#sub-player-input').fill('Mike');
+  await page.locator('#sub-in-start-btn').click();
+  await expect(page.locator('#sub-in-modal')).toBeHidden();
+  await expect(page.locator('#hf-team-board')).toContainText('Sub: Mike');
+  await page.locator('#actions-btn').click();
+  await page.locator('#actions-sub-in-btn').click();
+  await page.locator('[data-sub-return="0"]').click();
+  await page.locator('#sub-in-modal').getByRole('button', {name: 'Close'}).click();
+  const afterSub = await readGame(page);
+  expect(afterSub.substitutions).toEqual([{originalPlayerId: 'Nora', subPlayerId: 'Mike', startRound: 3, endRound: 3}]);
+
+  // Actions -> Call game / Concede ends the match, awards official win, and renders compact 2-team Past nights card.
+  await page.locator('#actions-btn').click();
+  await page.locator('#actions-call-game-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeVisible();
+  await page.locator('#call-game-confirm-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeHidden();
+  const saved = await page.evaluate(() => ({
+    match: history[0],
+    countsTallies: BPGScorebook.countsForTallies(history[0]),
+    countsMagnitude: BPGScorebook.countsForScoreMagnitude(history[0])
+  }));
+  expect(saved.match.conceded).toBe(true);
+  expect(saved.match.winners).toEqual(['Nora', 'Theo', 'Ruby']);
+  expect(saved.match.substitutions).toEqual([{originalPlayerId: 'Nora', subPlayerId: 'Mike', startRound: 3, endRound: 3}]);
+  expect(saved.countsTallies).toBe(true);
+  expect(saved.countsMagnitude).toBe(false);
+
+  // Open Records -> Past nights and confirm compact 2-team rows + Called / Conceded + Sub badges.
+  await page.evaluate(() => {
+    closeModal('victory-modal');
+    showHistory();
+    if (window.BPGSlice2) BPGSlice2.setRecordsPane('nights');
+  });
+  const card = page.locator('.s2-night-card').first();
+  await expect(card).toContainText('Called / Conceded');
+  await expect(card).toContainText('Mike for Nora');
+  await expect(card.locator('.s2-night-finish-team')).toHaveCount(2);
 });

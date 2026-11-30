@@ -10274,7 +10274,11 @@ button.dealer-name-indicator .dealer-player-label {
                 </button>
                 <button id="actions-reorder-btn" onclick="openReorderPlayersModal();closeActionsMenu();" class="actions-menu-item">
                   <span class="actions-menu-icon actions-menu-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path></svg></span>
-                  <span>Reorder players</span>
+                  <span>Reorder table</span>
+                </button>
+                <button id="actions-sub-in-btn" onclick="openSubInModal();closeActionsMenu();" class="actions-menu-item">
+                  <span class="actions-menu-icon actions-menu-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 11h-6"></path><path d="m19 8 3 3-3 3"></path></svg></span>
+                  <span>Sub in for a player</span>
                 </button>
                 <button id="actions-retire-btn" onclick="openRetirePlayerModal();closeActionsMenu();" class="actions-menu-item">
                   <span class="actions-menu-icon actions-menu-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3v18"></path><path d="M3 21h18"></path><path d="M3 3h11"></path><path d="M3 3v18"></path><path d="m10 12 4 4 4-4"></path><path d="M14 16V8"></path></svg></span>
@@ -10283,6 +10287,10 @@ button.dealer-name-indicator .dealer-player-label {
               </div>
               <div class="actions-menu-section">
                 <span class="actions-menu-label">Leave game</span>
+                <button type="button" id="actions-call-game-btn" onclick="openCallGameModal();closeActionsMenu();" class="actions-menu-item">
+                  <span class="actions-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg></span>
+                  <span>Call game / Concede</span>
+                </button>
                 <button type="button" id="actions-save-end" onclick="document.getElementById('actions-btn').focus();requestLeaveGame();" class="actions-menu-item match-end-btn">
                   <span class="actions-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8"></path><path d="M7 3v5h8"></path></svg></span>
                   <span>Leave game</span>
@@ -10304,6 +10312,7 @@ button.dealer-name-indicator .dealer-player-label {
         <div id="scorecard-capture" class="surface-raised tournament-scoreboard overflow-hidden mb-20">
           <div id="scorecard-live-layout" class="scorecard-live-layout">
             <div class="scorecard-live-main">
+              <div id="hf-team-board" class="hf-team-board hidden" aria-label="Canasta team scoreboard"></div>
               <div id="scorecard-rounds-hint" class="scorecard-rounds-hint scorecard-hidden-rounds-hint hidden text-center py-1.5 px-2 text-[10px] font-extrabold tracking-wide select-none" style="color:var(--muted);background:var(--surface-2);"></div>
               <div class="scorecard-table-wrap">
                 <table class="text-left scorecard-table">
@@ -10873,9 +10882,64 @@ button.dealer-name-indicator .dealer-player-label {
         <p id="score-entry-error" class="inline-form-error score-entry-alert" role="alert"></p>
         <div class="bp-match-actions pt-4 border-t hairline">
           <p id="score-entry-zero-note" class="score-entry-zero-note hidden" aria-live="polite"></p>
+          <button type="button" id="score-entry-call-game-btn" onclick="openCallGameFromScoreEntry()" class="btn-ghost font-extrabold hidden">Call game</button>
           <button type="button" onclick="cancelScoreEntryModal()" class="btn-ghost font-extrabold">Cancel</button>
           <button type="button" id="score-entry-review-btn" onclick="doneScoreEntryModal()" class="btn-ghost font-extrabold">Review scores</button>
           <button type="button" id="score-entry-primary-btn" onclick="submitScoreEntryModal()" class="btn-accent font-extrabold">Submit scores</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub In / Cover Seat Modal -->
+    <div id="sub-in-modal" class="hidden fixed inset-0 flex items-center justify-center z-[125] p-4 opacity-0 transition-opacity bp-modal-viewport-shell">
+      <div onclick="closeModal('sub-in-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-md"></div>
+      <div class="surface-raised bp-modal-panel bp-modal-panel--form p-6 md:p-7 relative pop-in">
+        <button type="button" onclick="closeModal('sub-in-modal')" class="bp-modal-close absolute top-4 right-6 text-4xl leading-none font-light" style="color:var(--muted);" aria-label="Close">&times;</button>
+        <div class="bp-modal-head text-center mb-5 pr-8">
+          <h3 class="font-display text-3xl">Sub in for a player</h3>
+          <p class="text-sm font-semibold mt-2" style="color:var(--muted);">Cover a seat for a few rounds. Totals, team pairing, and official win/loss stay with the seated player.</p>
+        </div>
+        <div id="sub-in-active-list" class="bp-sub-active-list"></div>
+        <div class="bp-sub-form">
+          <label class="bp-sub-field-label" for="sub-original-select">Who is stepping away?</label>
+          <select id="sub-original-select" class="bp-select bp-sub-select"></select>
+          <label class="bp-sub-field-label" for="sub-player-input">Who is covering their seat?</label>
+          <div id="sub-candidate-chips" class="bp-sub-chips" role="group" aria-label="Saved players"></div>
+          <input id="sub-player-input" type="text" placeholder="Type helper name..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="bp-sub-input">
+          <p id="sub-in-error" class="inline-form-error hidden" role="alert"></p>
+        </div>
+        <div class="bp-match-actions pt-4 border-t hairline">
+          <button type="button" onclick="closeModal('sub-in-modal')" class="btn-ghost font-extrabold">Close</button>
+          <button type="button" id="sub-in-start-btn" onclick="startSubIn()" class="btn-primary font-extrabold">Start sub</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Call Game / Concede Modal -->
+    <div id="call-game-modal" class="hidden fixed inset-0 flex items-center justify-center z-[125] p-4 opacity-0 transition-opacity bp-modal-viewport-shell">
+      <div onclick="closeModal('call-game-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-md"></div>
+      <div class="surface-raised bp-modal-panel bp-modal-panel--form p-6 md:p-7 relative pop-in">
+        <button type="button" onclick="closeModal('call-game-modal')" class="bp-modal-close absolute top-4 right-6 text-4xl leading-none font-light" style="color:var(--muted);" aria-label="Close">&times;</button>
+        <div class="bp-modal-head text-center mb-5 pr-8">
+          <h3 class="font-display text-3xl">Call game / Concede</h3>
+          <p class="text-sm font-semibold mt-2" style="color:var(--muted);">Award the official win and tag the match as Called / Conceded (excluded from scoring averages &amp; high-score records).</p>
+        </div>
+        <div class="bp-call-form">
+          <label class="bp-sub-field-label" for="call-game-winner-select">Winning team or player</label>
+          <select id="call-game-winner-select" class="bp-select bp-sub-select"></select>
+          <div id="call-game-mode-wrap" class="bp-call-mode-wrap hidden">
+            <span class="bp-sub-field-label">Close mode</span>
+            <div class="bp-call-mode-toggle" role="radiogroup" aria-label="Close mode">
+              <button type="button" id="call-mode-as-is" class="bp-call-mode-btn is-active" onclick="setCallGameMode('as-is')">End as-is</button>
+              <button type="button" id="call-mode-books" class="bp-call-mode-btn" onclick="setCallGameMode('books-only')">Books only (Basic)</button>
+            </div>
+            <div id="call-game-books-wrap" class="bp-call-books-wrap hidden"></div>
+          </div>
+          <p id="call-game-error" class="inline-form-error hidden" role="alert"></p>
+        </div>
+        <div class="bp-match-actions pt-4 border-t hairline">
+          <button type="button" onclick="closeModal('call-game-modal')" class="btn-ghost font-extrabold">Cancel</button>
+          <button type="button" id="call-game-confirm-btn" onclick="confirmCallGame()" class="btn-accent font-extrabold">Call game</button>
         </div>
       </div>
     </div>
@@ -16147,6 +16211,10 @@ button.dealer-name-indicator .dealer-player-label {
       lifePreserverHeld:game.lifePreserverHeld||[],
       lifePreserverHeldRound:game.lifePreserverHeldRound||null,
       retired:game.retired||[],
+      substitutions:Array.isArray(game.substitutions)?game.substitutions.map(s=>({...s, endRound:s.endRound!=null?s.endRound:(opts.conceded||opts.endedEarly||opts.completed!==false?(game.currentRound||((game.rounds||[]).length)||1):null)})):[],
+      conceded:opts.conceded===true||game.conceded===true,
+      calledGame:opts.calledGame===true||game.calledGame===true,
+      concededMode:opts.concededMode||game.concededMode||'',
       currentScoreDrafts:{...(game.currentScoreDrafts||{})},
       dealerOffset:game.dealerOffset||0,
       auditLog:game.auditLog||[]
@@ -17937,7 +18005,6 @@ ${isDealer
   let _reorderModalTouch = null;
 
   function openReorderPlayersModal(){
-    if(isHandFootGame(currentGame)){ toast('Canasta keeps the same sides for the match','warning'); return; }
     if(!currentGame || !currentGame.originalRoster){ toast('No active match', 'warning'); return; }
     const retired = currentGame.retired || [];
     _reorderPlayersWorking = currentGame.originalRoster.filter(p => p && !retired.includes(p)).slice();
@@ -18158,6 +18225,210 @@ ${isDealer
     scheduleRender();
     closeModal('reorder-players-modal');
     toast('Deal order updated', 'success');
+  }
+
+  /* ═══ Sub In / Cover Seat Tracking ═══ */
+  function activeSubForPlayer(game, playerName){
+    if(!game||!Array.isArray(game.substitutions)||!playerName) return null;
+    return game.substitutions.find(s=>s&&s.originalPlayerId===playerName&&s.endRound==null)||null;
+  }
+  function activeSubBadgeForPlayer(game, playerName){
+    const sub=activeSubForPlayer(game, playerName);
+    if(!sub) return '';
+    return `<span class="bp-sub-badge" title="${escapeHtml(sub.subPlayerId)} covering for ${escapeHtml(playerName)} since Round ${sub.startRound}">Sub: ${escapeHtml(sub.subPlayerId)}</span>`;
+  }
+  function openSubInModal(){
+    if(!currentGame||isMatchOver(currentGame)){ toast('No active match', 'warning'); return; }
+    renderSubInModal();
+    openModal('sub-in-modal');
+  }
+  function renderSubInModal(){
+    if(!currentGame) return;
+    if(!Array.isArray(currentGame.substitutions)) currentGame.substitutions=[];
+    const activeWrap=document.getElementById('sub-in-active-list');
+    const activeSubs=currentGame.substitutions.map((s,idx)=>({s,idx})).filter(({s})=>s&&s.endRound==null);
+    if(activeWrap){
+      activeWrap.innerHTML=activeSubs.length
+        ? activeSubs.map(({s,idx})=>`<div class="bp-sub-active-row">
+            <span><strong>${escapeHtml(s.originalPlayerId)}</strong> · Sub: <strong>${escapeHtml(s.subPlayerId)}</strong> <span class="bp-sub-since">(since R${s.startRound})</span></span>
+            <button type="button" class="btn-ghost bp-sub-return-btn" data-sub-return="${idx}" onclick="returnSubToSeat(${idx})">Return to seat</button>
+          </div>`).join('')
+        : '';
+    }
+    const sel=document.getElementById('sub-original-select');
+    const activePlayers=getActivePlayers(currentGame);
+    if(sel){
+      sel.innerHTML=activePlayers.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}${activeSubForPlayer(currentGame,p)?' (covered)':''}</option>`).join('');
+    }
+    const chips=document.getElementById('sub-candidate-chips');
+    if(chips){
+      const seatedSet=new Set(activePlayers);
+      const bench=(allPlayers||[]).filter(p=>p&&!seatedSet.has(p));
+      chips.innerHTML=bench.length
+        ? bench.map(p=>`<button type="button" class="bp-sub-chip" onclick="pickSubCandidate('${escapeJsString(p)}')">+ ${escapeHtml(p)}</button>`).join('')
+        : '<span class="bp-sub-empty">Type any helper name below.</span>';
+    }
+    const inp=document.getElementById('sub-player-input');
+    if(inp) inp.value='';
+    const err=document.getElementById('sub-in-error');
+    if(err){ err.textContent=''; err.classList.add('hidden'); }
+  }
+  function pickSubCandidate(name){
+    const inp=document.getElementById('sub-player-input');
+    if(inp) inp.value=name||'';
+  }
+  function startSubIn(){
+    if(!currentGame) return;
+    const orig=document.getElementById('sub-original-select')?.value||'';
+    const helper=(document.getElementById('sub-player-input')?.value||'').trim();
+    const err=document.getElementById('sub-in-error');
+    if(!orig||!helper){
+      if(err){ err.textContent='Choose a seated player and enter who is subbing in.'; err.classList.remove('hidden'); }
+      return;
+    }
+    if(orig===helper){
+      if(err){ err.textContent='Helper must be a different player.'; err.classList.remove('hidden'); }
+      return;
+    }
+    if(!Array.isArray(currentGame.substitutions)) currentGame.substitutions=[];
+    const curRound=currentGame.currentRound||((currentGame.rounds||[]).length+1)||1;
+    currentGame.substitutions.forEach(s=>{ if(s&&s.originalPlayerId===orig&&s.endRound==null) s.endRound=curRound; });
+    currentGame.substitutions.push({
+      originalPlayerId:orig,
+      subPlayerId:helper,
+      startRound:curRound,
+      endRound:null
+    });
+    touchLiveMatch(currentGame);
+    saveData();
+    scheduleRender();
+    closeModal('sub-in-modal');
+    toast(`${helper} is covering ${orig}'s seat`, 'success');
+  }
+  function returnSubToSeat(idx){
+    if(!currentGame||!Array.isArray(currentGame.substitutions)) return;
+    const entry=currentGame.substitutions[idx];
+    if(!entry||entry.endRound!=null) return;
+    entry.endRound=currentGame.currentRound||((currentGame.rounds||[]).length+1)||1;
+    touchLiveMatch(currentGame);
+    saveData();
+    scheduleRender();
+    renderSubInModal();
+    toast(`${entry.originalPlayerId} returned to seat`, 'success');
+  }
+
+  /* ═══ Call Game / Concede Flow ═══ */
+  let _callGameMode='as-is';
+  function openCallGameFromScoreEntry(){
+    closeScoreEntryModalOnly();
+    openCallGameModal();
+  }
+  function openCallGameModal(){
+    if(!currentGame||isMatchOver(currentGame)){ toast('No active match', 'warning'); return; }
+    _callGameMode='as-is';
+    renderCallGameModal();
+    openModal('call-game-modal');
+  }
+  function setCallGameMode(mode){
+    _callGameMode=mode==='books-only'?'books-only':'as-is';
+    renderCallGameModal();
+  }
+  function renderCallGameModal(){
+    if(!currentGame) return;
+    const sel=document.getElementById('call-game-winner-select');
+    const isTeamHF=isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
+    const cfg=configs[currentGame.name];
+    const options=isTeamHF
+      ? currentGame.handFoot.sides.map((members,idx)=>({
+          key:`team:${idx}`,
+          members,
+          label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
+          score:Number(currentGame.totals?.[members[0]]??0)
+        })).sort((a,b)=>b.score-a.score)
+      : sortPlayersByTotal(getActivePlayers(currentGame), currentGame.totals, cfg).map(p=>({
+          key:`player:${p}`,
+          members:[p],
+          label:p,
+          score:Number(currentGame.totals?.[p]??0)
+        }));
+    if(sel){
+      const prev=sel.value;
+      sel.innerHTML=options.map(opt=>`<option value="${escapeHtml(opt.key)}">${escapeHtml(opt.label)} (${opt.score.toLocaleString()})</option>`).join('');
+      if(prev&&options.some(o=>o.key===prev)) sel.value=prev;
+    }
+    const modeWrap=document.getElementById('call-game-mode-wrap');
+    const booksWrap=document.getElementById('call-game-books-wrap');
+    const isHF=isHandFootGame(currentGame);
+    if(modeWrap) modeWrap.classList.toggle('hidden', !isHF);
+    document.getElementById('call-mode-as-is')?.classList.toggle('is-active', _callGameMode==='as-is');
+    document.getElementById('call-mode-books')?.classList.toggle('is-active', _callGameMode==='books-only');
+    if(booksWrap){
+      if(isHF&&_callGameMode==='books-only'){
+        const sides=isTeamHF?currentGame.handFoot.sides:getActivePlayers(currentGame).map(p=>[p]);
+        booksWrap.innerHTML=sides.map((members,idx)=>{
+          const label=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
+          return `<div class="bp-call-books-row">
+            <label for="call-books-input-${idx}">${escapeHtml(label)} · Basic</label>
+            <input id="call-books-input-${idx}" type="number" inputmode="numeric" placeholder="0" class="bp-sub-input bp-call-books-input" data-side-idx="${idx}">
+          </div>`;
+        }).join('');
+        booksWrap.classList.remove('hidden');
+      } else {
+        booksWrap.innerHTML='';
+        booksWrap.classList.add('hidden');
+      }
+    }
+    const err=document.getElementById('call-game-error');
+    if(err){ err.textContent=''; err.classList.add('hidden'); }
+  }
+  function confirmCallGame(){
+    if(!currentGame) return;
+    const isHF=isHandFootGame(currentGame);
+    const isTeamHF=isHF&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
+    if(isHF&&_callGameMode==='books-only'){
+      const sides=isTeamHF?currentGame.handFoot.sides:getActivePlayers(currentGame).map(p=>[p]);
+      const roundScores={};
+      sides.forEach((members,idx)=>{
+        const raw=document.getElementById(`call-books-input-${idx}`)?.value;
+        const pts=parseInt(raw,10)||0;
+        members.forEach(m=>{
+          roundScores[m]=pts;
+          currentGame.totals[m]=(Number(currentGame.totals[m])||0)+pts;
+        });
+      });
+      if(!Array.isArray(currentGame.rounds)) currentGame.rounds=[];
+      currentGame.rounds.push({
+        round:currentGame.currentRound||(currentGame.rounds.length+1),
+        scores:roundScores,
+        conceded:true,
+        booksOnly:true
+      });
+    }
+    const selVal=document.getElementById('call-game-winner-select')?.value||'';
+    let winners=[];
+    if(selVal.startsWith('team:')){
+      const idx=parseInt(selVal.slice(5),10);
+      winners=(currentGame.handFoot?.sides?.[idx]||[]).slice();
+    } else if(selVal.startsWith('player:')){
+      winners=[selVal.slice(7)];
+    } else {
+      const cfg=configs[currentGame.name];
+      const sorted=sortPlayersByTotal(getActivePlayers(currentGame), currentGame.totals, cfg);
+      if(sorted.length) winners=[sorted[0]];
+    }
+    const data=createSavedMatchSnapshot(currentGame, winners, {
+      endedEarly:true,
+      conceded:true,
+      calledGame:true,
+      concededMode:_callGameMode
+    });
+    data.outcome='ended_early';
+    data.countResult=true;
+    data.conceded=true;
+    data.calledGame=true;
+    data.concededMode=_callGameMode;
+    closeModal('call-game-modal');
+    finishMatch(data, false);
   }
 
   /* ═══ WIZARD METRICS (bid/trick totals — inline in header; replaces old banner) ═══ */
@@ -19429,6 +19700,7 @@ ${isDealer
       const nameClass=`scoreboard-player-name font-jakarta font-bold text-3xl ${hfTeam?'hf-team-name ':''}${hfTrio?'hf-team-trio ':''}${isLeader?'leader-text':''}`;
       const nameLabel=hfTeam?(handFootApi()?.sideKey?handFootApi().sideKey(hfMembers):hfMembers.join(' & ')):p;
       const nameText=hfTeam?hfNameLines:escapeHtml(p);
+    const subBadgeHtml=(hfTeam?hfMembers:[p]).map(m=>activeSubBadgeForPlayer(currentGame, m)).filter(Boolean).join('');
       const nameInner=`${isDealer
   ? `<button type="button" onclick="openDealerModal()" class="dealer-name-indicator ${nameClass}" title="Dealer. Tap to change" aria-label="${escapeHtml(nameLabel)} is dealer. Tap to change"><span class="dealer-player-label">${nameText}</span></button>`
               : `<span class="${nameClass}">${nameText}</span>`}${retiredTag}`;
@@ -19438,7 +19710,7 @@ ${isDealer
             <div class="scorecard-player-identity flex items-center gap-2 min-w-0 flex-1">
               ${rankBadge}
               <span class="scorecard-avatar-slot${avatarDragAttrs?' scorecard-avatar-reorder-handle':''}" ${avatarDragAttrs}>${avatarInner}</span>
-              <span class="scorecard-player-name-slot">${nameInner}${isDealer?'<span class="scorecard-dealer-label" aria-hidden="true">Dealer</span>':''}</span>
+              <span class="scorecard-player-name-slot">${nameInner}${isDealer?'<span class="scorecard-dealer-label" aria-hidden="true">Dealer</span>':''}${subBadgeHtml}</span>
               <span class="scorecard-turbo-slot">${comebackChip}</span>
             </div>
             ${wheelBadge}
@@ -19500,6 +19772,7 @@ ${isDealer
     const bodyAssignTimer = gnPerfStart('GN renderGame dom assign');
     try{
       document.getElementById('scorecard-body').innerHTML=body;
+      renderHandFootTeamBoard(over);
       paintCanastaTogether(currentGame,getActivePlayers(currentGame));
       renderRecordChasePanel(sortedP,cfg,leaderScore);
       if(rookPanel){rookPanel.classList.add('hidden');rookPanel.innerHTML='';}
@@ -19543,7 +19816,9 @@ ${isDealer
       else retireBtn.classList.remove('hidden');
     }
     document.getElementById('actions-add-player-btn')?.classList.toggle('hidden', rosterLocked||currentGame.name==='Rook');
-    document.getElementById('actions-reorder-btn')?.classList.toggle('hidden', rosterLocked);
+    document.getElementById('actions-reorder-btn')?.classList.toggle('hidden', over);
+    document.getElementById('actions-sub-in-btn')?.classList.toggle('hidden', over);
+    document.getElementById('actions-call-game-btn')?.classList.toggle('hidden', over);
     const lifePreserverRulesBtn=document.getElementById('actions-life-preserver-btn');
     if(lifePreserverRulesBtn){
       const supported=!!(window.BPGLifePreserver&&Array.isArray(BPGLifePreserver.SUPPORTED_GAMES)&&BPGLifePreserver.SUPPORTED_GAMES.includes(currentGame.name));
@@ -19872,6 +20147,49 @@ ${isDealer
     if(count===4) return 2;
     return 3;
   }
+  function renderHandFootTeamBoard(over){
+    const host=document.getElementById('hf-team-board');
+    if(!host) return;
+    const isTeamHF=!!(currentGame&&isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length===2);
+    if(!isTeamHF){
+      host.classList.add('hidden');
+      host.innerHTML='';
+      return;
+    }
+    const sides=currentGame.handFoot.sides;
+    const totals=sides.map(side=>({
+      side,
+      members:side.slice(),
+      label:handFootApi()?.sideLabel?handFootApi().sideLabel(side):side.join(' & '),
+      total:Number(currentGame.totals?.[side[0]]??0)
+    }));
+    const leadMax=Math.max(...totals.map(t=>t.total));
+    const tied=totals.every(t=>t.total===leadMax);
+    const diff=Math.abs(totals[0].total-totals[1].total);
+    const meld=handFootMeldForRound(currentGame.currentRound);
+    const banner=over
+      ? `<div class="hf-h2h-banner is-final">Final · ${currentGame.conceded?'Called / Conceded':'4 of 4 rounds'}</div>`
+      : `<div class="hf-h2h-banner"><span class="hf-h2h-banner-round">Round ${currentGame.currentRound} of 4</span>${meld!=null?`<span class="hf-h2h-banner-meld">${meld} to meld</span>`:''}</div>`;
+    const cards=totals.map((t)=>{
+      const leading=!tied&&t.total===leadMax;
+      const statusText=tied?(t.total===0?'Even · 0':'Tied'):(leading?`Leading +${diff.toLocaleString()}`:`Trailing −${diff.toLocaleString()}`);
+      const subBadges=t.members.map(m=>activeSubBadgeForPlayer(currentGame, m)).filter(Boolean);
+      const avatars=t.members.map(m=>getStreakAvatarHtml(m,'avatar-img hf-h2h-avatar')).join('');
+      return `<article class="hf-h2h-card${leading?' is-leader':''}">
+        <div class="hf-h2h-top">
+          <div class="hf-h2h-avatars">${avatars}</div>
+          <div class="hf-h2h-id">
+            <div class="hf-h2h-names">${escapeHtml(t.label)}</div>
+            <div class="hf-h2h-status">${escapeHtml(statusText)}</div>
+            ${subBadges.length?`<div class="hf-h2h-subs">${subBadges.join('')}</div>`:''}
+          </div>
+          <div class="hf-h2h-score font-mono-num">${t.total.toLocaleString()}</div>
+        </div>
+      </article>`;
+    }).join('');
+    host.innerHTML=`${banner}<div class="hf-h2h-grid">${cards}</div>`;
+    host.classList.remove('hidden');
+  }
   function handFootSideLabel(key){
     const members=handFootMembersOf(currentGame, key);
     if(!members.length) return key||'';
@@ -19930,32 +20248,56 @@ ${isDealer
     }
     return body;
   }
+  function handFootBlankSummary(){
+    const state=scoreEntryModalState;
+    if(!state) return [];
+    const sides=state.tablePlayers||[];
+    const items=[];
+    sides.forEach(side=>{
+      const e=state.values?.[side];
+      if(!e||e.shape!=='basic') return;
+      const missing=[];
+      if(handFootParseTyped(e.basic)==null) missing.push('Basic');
+      if(handFootParseTyped(e.count)==null) missing.push('Count');
+      if(!e.wentOut&&handFootParseTyped(e.cardsLeft)==null) missing.push('Cards left');
+      if(missing.length) items.push({side, label:handFootSideLabel(side), fields:missing});
+    });
+    return items;
+  }
+  function handFootFillBlanksWithZero(){
+    const state=scoreEntryModalState;
+    if(!state) return;
+    (state.tablePlayers||[]).forEach(side=>{
+      const e=state.values?.[side];
+      if(!e||e.shape!=='basic') return;
+      if(!e.confirmed) e.confirmed={basic:false,count:false,cardsLeft:false};
+      if(handFootParseTyped(e.basic)==null){ e.basic='0'; e.confirmed.basic=true; }
+      if(handFootParseTyped(e.count)==null){ e.count='0'; e.confirmed.count=true; }
+      if(!e.wentOut&&handFootParseTyped(e.cardsLeft)==null){ e.cardsLeft='0'; e.confirmed.cardsLeft=true; }
+    });
+  }
+  function handFootConfirmZeroSubmit(){
+    if(!scoreEntryModalState) return;
+    handFootFillBlanksWithZero();
+    scoreEntryModalState.softConfirmZeros=null;
+    scoreEntryModalState.zeroSoftConfirmed=true;
+    renderHandFootScoreEntryRows();
+    submitScoreEntryModal();
+  }
+  function handFootCancelZeroSubmit(){
+    if(!scoreEntryModalState) return;
+    scoreEntryModalState.softConfirmZeros=null;
+    renderHandFootScoreEntryRows();
+  }
   function handFootReadinessPrompt(){
     const state=scoreEntryModalState;
     if(!state) return '';
     const sides=state.tablePlayers||[];
-    const missing=sides.filter(side=>!handFootSideReady(state.values?.[side]));
-    if(!missing.length) return '';
-    const onlyCardsLeft=missing.filter(side=>{
-      const e=state.values?.[side];
-      return e&&e.shape==='basic'&&e.confirmed?.basic&&e.confirmed?.count&&!e.wentOut&&!e.confirmed?.cardsLeft;
-    });
-    if(onlyCardsLeft.length===missing.length){
-      const who=onlyCardsLeft.map(s=>handFootSideLabel(s)).join(' & ');
-      return `Fill Cards left (or Went out) for ${who}.`;
-    }
-    const first=missing[0];
-    const e=state.values?.[first];
-    if(e&&e.shape==='saved'){
-      return 'Tap Edit total to update this round.';
-    }
-    const need=[];
-    if(!e?.confirmed?.basic) need.push('Basic');
-    if(!e?.confirmed?.count) need.push('Count');
-    if(!e?.wentOut&&!e?.confirmed?.cardsLeft) need.push('Cards left (or Went out)');
-    const who=missing.length===1?handFootSideLabel(first):(sides.length>1&&handFootMembersOf(currentGame, first).length>1?'each team':'each player');
-    const list=need.length>1?`${need.slice(0,-1).join(', ')} & ${need[need.length-1]}`:(need[0]||'scores');
-    return `Fill ${list} for ${who}.`;
+    const savedLocked=sides.some(side=>state.values?.[side]?.shape==='saved'&&state.values?.[side]?.edit!=='total');
+    if(savedLocked) return 'Tap Edit total to update this round.';
+    const blanks=handFootBlankSummary();
+    if(!blanks.length) return '';
+    return 'Blank fields count as 0 (1-tap confirm on Submit).';
   }
   function handFootEquation(math){
     return handFootLiveLine(math);
@@ -20480,12 +20822,17 @@ ${isDealer
       const entered=players.filter(p=>handFootSideReady(scoreEntryModalState.values[p])).length;
       progress.textContent=`${entered} of ${players.length} ${noun}`;
       const phone=handFootIsPhone();
+      const savedLocked=players.some(p=>scoreEntryModalState.values[p]?.shape==='saved'&&scoreEntryModalState.values[p]?.edit!=='total');
       const ready=entered===players.length&&players.length>0;
       const submit=document.getElementById('score-entry-primary-btn');
       if(submit){
-        submit.disabled=!ready;
-        submit.classList.toggle('is-waiting', !ready);
+        submit.disabled=savedLocked;
+        submit.classList.toggle('is-waiting', !ready&&!savedLocked);
         submit.textContent=(phone&&!scoreEntryModalState.phoneReview)? 'Review' : mode.primary;
+      }
+      const callGameBtn=document.getElementById('score-entry-call-game-btn');
+      if(callGameBtn){
+        callGameBtn.classList.toggle('hidden', scoreEntryModalState.editingRoundIndex!=null||isMatchOver(currentGame));
       }
       document.getElementById('score-entry-modal')?.classList.toggle('is-entry-complete', ready);
       const note=document.getElementById('score-entry-unconfirmed');
@@ -20499,6 +20846,7 @@ ${isDealer
       syncScoreEntryPad();
       return;
     }
+    document.getElementById('score-entry-call-game-btn')?.classList.add('hidden');
     const entered=getScoreEntryEnteredCount();
     const label=mode.valueLabel.toLowerCase();
     const enteredText=`${entered} of ${players.length} ${label.endsWith('s')?label:`${label}s`} entered`;
@@ -21059,6 +21407,12 @@ ${isDealer
       const copy=`${to} already ${String(to).includes(' & ')?'have':'has'} ${pending.cardsLeft} cards left. Went out sets that to 0.${from?` Went out moves off ${from}.`:''}`;
       return `<div class="hf-confirm" role="alertdialog" aria-label="Move went out"><p>${escapeHtml(copy)}</p><div class="hf-legacy-actions"><button type="button" id="hf-confirm-cancel" onclick="handFootCancelWentOut()">Cancel</button><button type="button" id="hf-confirm-ok" class="hf-confirm-ok" onclick="handFootAcceptWentOut()">Move went out</button></div></div>`;
     }
+    const zeroBlanks=scoreEntryModalState.softConfirmZeros;
+    if(Array.isArray(zeroBlanks)&&zeroBlanks.length){
+      const summary=zeroBlanks.map(item=>`${item.label} (${item.fields.join(', ')})`).join(', ');
+      const copy=`Submit with 0 for: ${summary}?`;
+      return `<div id="hf-zero-confirm" class="hf-confirm hf-zero-confirm" role="alertdialog" aria-label="Submit blank fields as zero"><p>${escapeHtml(copy)}</p><div class="hf-legacy-actions"><button type="button" id="hf-zero-confirm-cancel" onclick="handFootCancelZeroSubmit()">Go back</button><button type="button" id="hf-zero-confirm-ok" class="hf-confirm-ok" onclick="handFootConfirmZeroSubmit()">Submit as 0</button></div></div>`;
+    }
     return '';
   }
   function renderHandFootScoreEntryRows(){
@@ -21124,6 +21478,7 @@ ${isDealer
     const side=sides[idx];
     if(!side) return;
     scoreEntryModalState.wentOutConfirm=null;
+    scoreEntryModalState.softConfirmZeros=null;
     handFootConfirmCurrent();
     scoreEntryModalState.activePlayer=side;
     scoreEntryModalState.phoneIndex=idx;
@@ -21137,6 +21492,7 @@ ${isDealer
     const side=sides[idx];
     if(!side) return;
     scoreEntryModalState.wentOutConfirm=null;
+    scoreEntryModalState.softConfirmZeros=null;
     handFootConfirmCurrent();
     scoreEntryModalState.phoneIndex=idx;
     scoreEntryModalState.activePlayer=side;
@@ -21178,6 +21534,7 @@ ${isDealer
     if(!entry||entry.shape!=='basic') return;
     const members=handFootMembersOf(currentGame, key);
     scoreEntryModalState.wentOutConfirm=null;
+    scoreEntryModalState.softConfirmZeros=null;
     handFootShowSide(idx);
     if(kind==='got22'){
       const target=playerName||members[0]||key;
@@ -21387,6 +21744,7 @@ ${isDealer
     const state=scoreEntryModalState;
     if(!state) return;
     if(state.wentOutConfirm) state.wentOutConfirm=null;
+    if(state.softConfirmZeros) state.softConfirmZeros=null;
     const entry=state.values?.[state.activePlayer];
     if(!entry) return;
     const field=state.activeField||'basic';
@@ -21419,6 +21777,7 @@ ${isDealer
     const state=scoreEntryModalState;
     if(!state) return;
     if(state.wentOutConfirm) state.wentOutConfirm=null;
+    if(state.softConfirmZeros) state.softConfirmZeros=null;
     const sides=state.tablePlayers||[];
     const current=state.activePlayer||sides[0];
     const entry=state.values?.[current];
@@ -21774,9 +22133,19 @@ ${isDealer
     const players=scoreEntryModalState.tablePlayers||scoreEntryModalState.players;
     const roundNumber=currentGame.currentRound;
     if(mode.kind==='hand-foot'){
-      if(!handFootAllReady()){
-        showScoreEntryError('Enter Basic, Count, and Cards left for every team. A blank is not a zero.');
+      const blanks=handFootBlankSummary();
+      if(blanks.length){
+        scoreEntryModalState.softConfirmZeros=blanks;
+        renderHandFootScoreEntryRows();
         return false;
+      }
+      if(!handFootAllReady()){
+        showScoreEntryError('Tap Edit total to update this round.');
+        return false;
+      }
+      if(scoreEntryModalState.zeroSoftConfirmed){
+        scoreEntryModalState.zeroSoftConfirmed=false;
+        return true;
       }
       const allZero=players.every(p=>{
         const entry=values[p];
@@ -21850,8 +22219,14 @@ ${isDealer
       return;
     }
     if(scoreEntryModalState.mode?.kind==='hand-foot'&&handFootIsPhone()&&!scoreEntryModalState.phoneReview){
+      const blanks=handFootBlankSummary();
+      if(blanks.length){
+        scoreEntryModalState.softConfirmZeros=blanks;
+        renderHandFootScoreEntryRows();
+        return;
+      }
       if(!handFootAllReady()){
-        showScoreEntryError('Enter Basic, Count, and Cards left for every team. A blank is not a zero.');
+        showScoreEntryError('Tap Edit total to update this round.');
         return;
       }
       scoreEntryModalState.phoneReview=true;
