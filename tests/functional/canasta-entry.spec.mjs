@@ -553,7 +553,7 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await page.locator('#actions-btn').click();
   await page.locator('#actions-sub-in-btn').click();
   await page.locator('[data-sub-return="0"]').click();
-  await page.locator('#sub-in-modal').getByRole('button', {name: 'Close'}).click();
+  await page.locator('#sub-in-modal').getByRole('button', {name: 'Close'}).first().click();
   const afterSub = await readGame(page);
   expect(afterSub.substitutions).toEqual([{originalPlayerId: 'Nora', subPlayerId: 'Mike', startRound: 3, endRound: 3}]);
 

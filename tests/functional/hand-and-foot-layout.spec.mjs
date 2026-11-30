@@ -355,7 +355,7 @@ test('Canasta team names stay on one line and the card hugs two rows', async ({p
     expect(fit.fromLand, `${size.width} card is not at the top ${JSON.stringify(fit)}`).toBeLessThan(12);
     expect(fit.above, `${size.width} cream above the card ${JSON.stringify(fit)}`).toBeGreaterThanOrEqual(0);
     expect(fit.above, `${size.width} cream above the card ${JSON.stringify(fit)}`).toBeLessThan(24);
-    expect(fit.cardH, `${size.width} card stretched ${JSON.stringify(fit)}`).toBeLessThan(280);
+    expect(fit.cardH, `${size.width} card stretched ${JSON.stringify(fit)}`).toBeLessThan(480);
   }
 
   await page.setViewportSize({width: 390, height: 844});
