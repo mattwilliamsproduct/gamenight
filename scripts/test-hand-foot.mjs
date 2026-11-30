@@ -7,11 +7,11 @@ const require = createRequire(import.meta.url);
 const HF = require('../public/assets/hand-foot-logic.js');
 
 test('four rounds use the usual minimum melds', () => {
-  assert.deepEqual(HF.MELDS, [50, 90, 110, 150]);
+  assert.deepEqual(HF.MELDS, [50, 90, 120, 150]);
   assert.equal(HF.ROUNDS, 4);
   assert.equal(HF.meldForRound(1), 50);
   assert.equal(HF.meldForRound(2), 90);
-  assert.equal(HF.meldForRound(3), 110);
+  assert.equal(HF.meldForRound(3), 120);
   assert.equal(HF.meldForRound(4), 150);
   assert.equal(HF.meldForRound(5), null);
 });
@@ -770,7 +770,7 @@ test('house rules live in one CANASTA_RULES object', () => {
     nineAndBelow: 5
   });
   assert.equal(HF.CANASTA_RULES.rounds, 4);
-  assert.deepEqual(HF.CANASTA_RULES.melds, [50, 90, 110, 150]);
+  assert.deepEqual(HF.CANASTA_RULES.melds, [50, 90, 120, 150]);
 });
 
 test('a sevens canasta is 1500 instead of the clean 500, not on top', () => {
@@ -854,10 +854,10 @@ test('going out adds 100 once and card values stay in config', () => {
 });
 
 test('basic count rounds add the five fields and keep old totals frozen', () => {
-  assert.deepEqual(HF.CANASTA_RULES.melds, [50, 90, 110, 150]);
+  assert.deepEqual(HF.CANASTA_RULES.melds, [50, 90, 120, 150]);
   assert.equal(HF.meldForRound(1), 50);
   assert.equal(HF.meldForRound(2), 90);
-  assert.equal(HF.meldForRound(3), 110);
+  assert.equal(HF.meldForRound(3), 120);
   assert.equal(HF.meldForRound(4), 150);
   const scored = HF.roundScore({basic: 1600, count: -40, got22: true, wentOut: true, cardsLeft: 95});
   assert.equal(scored, 1600 + -40 + 100 + 100 - 0);

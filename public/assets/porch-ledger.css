@@ -5867,9 +5867,27 @@ html.porch-ledger.slice2-tv .s2-home .s2-home-table.s2-home-empty .bpg-try-demo-
   }
 
   html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture .hf-meld-hint {
-    font-size: 0.85rem !important;
-    font-weight: 800 !important;
+    font-size: 0.96rem !important;
+    font-weight: 900 !important;
     color: var(--ledger-teal-deep) !important;
+  }
+
+  /* High-visibility Canasta active-round Meld minimum badge on scoreboard header & score entry */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #slice2-board-bar .s2-board-context-wild {
+    font-size: 1.26em !important;
+    font-weight: 900 !important;
+    padding: 0.16em 0.66em !important;
+    letter-spacing: 0.01em;
+    box-shadow: 0 2px 6px rgba(10, 62, 58, 0.22);
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .se-context-pill {
+    font-size: 0.78em !important;
+    font-weight: 900 !important;
+    padding: 0.24em 0.85em !important;
+    background: var(--ledger-teal-deep) !important;
+    border-color: var(--ledger-teal-deep) !important;
+    color: #fff !important;
   }
 
   /* P2: Bring TOTAL closer to the player/team name on wide rows */

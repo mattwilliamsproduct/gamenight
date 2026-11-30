@@ -43,11 +43,11 @@ test('1024 Canasta meld labels stay in their own columns and R4 stays on the car
     }));
     return {cardRight: card.right, cardLeft: card.left, headers};
   });
-  const meld110 = boxes.headers.find((header) => /110/.test(header.text));
+  const meld120 = boxes.headers.find((header) => /120/.test(header.text));
   const meld150 = boxes.headers.find((header) => /150/.test(header.text));
-  expect(meld110, JSON.stringify(boxes.headers)).toBeTruthy();
+  expect(meld120, JSON.stringify(boxes.headers)).toBeTruthy();
   expect(meld150, JSON.stringify(boxes.headers)).toBeTruthy();
-  expect(meld110.right).toBeLessThanOrEqual(meld150.left + 1);
+  expect(meld120.right).toBeLessThanOrEqual(meld150.left + 1);
   expect(meld150.right).toBeLessThanOrEqual(boxes.cardRight + 1);
   expect(meld150.left).toBeGreaterThanOrEqual(boxes.cardLeft);
 });

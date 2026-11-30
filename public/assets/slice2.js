@@ -269,6 +269,11 @@
       } else {
         bits.push({ text: `${tricks}\u00a0${trickWord}\u00a0·\u00a0Bidding`, kind: 'wild' });
       }
+    } else if (game.name === 'Hand and Foot' && !isMatchOver(game)) {
+      const meld = typeof handFootMeldForRound === 'function'
+        ? handFootMeldForRound(game.currentRound || 1)
+        : (window.BPGHandFoot?.meldForRound?.(game.currentRound || 1) ?? null);
+      if (meld != null) bits.push({ text: `Meld\u00a0${meld}`, kind: 'wild' });
     }
     const dealer = getCurrentDealerName(game);
     if (dealer) bits.push({ text: `Dealer:\u00a0${dealer}`, kind: 'dealer' });

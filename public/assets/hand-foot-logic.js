@@ -24,7 +24,7 @@
       nineAndBelow: 5
     }),
     rounds: 4,
-    melds: Object.freeze([50, 90, 110, 150]),
+    melds: Object.freeze([50, 90, 120, 150]),
     minPlayers: 2,
     maxPlayers: 6,
     winLow: false

@@ -509,4 +509,14 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   expect(game.rounds[0].handFootParts.Nora.got22).toBe(true);
   expect(game.rounds[0].handFootParts.Nora.got22Players).toEqual(['Nora', 'Ruby']);
   expect(game.rounds[0].scores.Priya).toBe(450);
+
+  // Verify Round 3 displays a prominent 120 meld minimum on both the scoreboard header and score-entry header.
+  await page.evaluate(() => {
+    currentGame.currentRound = 3;
+    renderGame();
+    if (window.BPGSlice2) BPGSlice2.refresh('game');
+  });
+  await expect(page.locator('#slice2-board-bar .s2-board-context-wild')).toContainText(/Meld\s+120/);
+  await page.locator('#slice2-enter-btn').click();
+  await expect(page.locator('#score-entry-context .se-context-pill')).toHaveText('Meld minimum 120');
 });
