@@ -18338,13 +18338,17 @@ ${isDealer
     const sel=document.getElementById('call-game-winner-select');
     const isTeamHF=isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
     const cfg=configs[currentGame.name];
+    const sideMembersOf=(side)=>Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
     const options=isTeamHF
-      ? currentGame.handFoot.sides.map((members,idx)=>({
-          key:`team:${idx}`,
-          members,
-          label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
-          score:Number(currentGame.totals?.[members[0]]??0)
-        })).sort((a,b)=>b.score-a.score)
+      ? currentGame.handFoot.sides.map((side,idx)=>{
+          const members=sideMembersOf(side);
+          return {
+            key:`team:${idx}`,
+            members,
+            label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
+            score:Number(currentGame.totals?.[members[0]]??0)
+          };
+        }).sort((a,b)=>b.score-a.score)
       : sortPlayersByTotal(getActivePlayers(currentGame), currentGame.totals, cfg).map(p=>({
           key:`player:${p}`,
           members:[p],
@@ -18364,7 +18368,7 @@ ${isDealer
     document.getElementById('call-mode-books')?.classList.toggle('is-active', _callGameMode==='books-only');
     if(booksWrap){
       if(isHF&&_callGameMode==='books-only'){
-        const sides=isTeamHF?currentGame.handFoot.sides:getActivePlayers(currentGame).map(p=>[p]);
+        const sides=isTeamHF?currentGame.handFoot.sides.map(sideMembersOf):getActivePlayers(currentGame).map(p=>[p]);
         booksWrap.innerHTML=sides.map((members,idx)=>{
           const label=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
           return `<div class="bp-call-books-row">
@@ -18385,8 +18389,9 @@ ${isDealer
     if(!currentGame) return;
     const isHF=isHandFootGame(currentGame);
     const isTeamHF=isHF&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
+    const sideMembersOf=(side)=>Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
     if(isHF&&_callGameMode==='books-only'){
-      const sides=isTeamHF?currentGame.handFoot.sides:getActivePlayers(currentGame).map(p=>[p]);
+      const sides=isTeamHF?currentGame.handFoot.sides.map(sideMembersOf):getActivePlayers(currentGame).map(p=>[p]);
       const roundScores={};
       sides.forEach((members,idx)=>{
         const raw=document.getElementById(`call-books-input-${idx}`)?.value;
@@ -18408,7 +18413,7 @@ ${isDealer
     let winners=[];
     if(selVal.startsWith('team:')){
       const idx=parseInt(selVal.slice(5),10);
-      winners=(currentGame.handFoot?.sides?.[idx]||[]).slice();
+      winners=sideMembersOf(currentGame.handFoot?.sides?.[idx]);
     } else if(selVal.startsWith('player:')){
       winners=[selVal.slice(7)];
     } else {
@@ -20157,12 +20162,15 @@ ${isDealer
       return;
     }
     const sides=currentGame.handFoot.sides;
-    const totals=sides.map(side=>({
-      side,
-      members:side.slice(),
-      label:handFootApi()?.sideLabel?handFootApi().sideLabel(side):side.join(' & '),
-      total:Number(currentGame.totals?.[side[0]]??0)
-    }));
+    const totals=sides.map(side=>{
+      const members=Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
+      return {
+        side,
+        members,
+        label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
+        total:Number(currentGame.totals?.[members[0]]??0)
+      };
+    });
     const leadMax=Math.max(...totals.map(t=>t.total));
     const tied=totals.every(t=>t.total===leadMax);
     const diff=Math.abs(totals[0].total-totals[1].total);

@@ -580,7 +580,9 @@
     const standings = nightStandings(match, helpers, {winners, noPlaces: !!status && status.noResult});
     const teamStandings = (() => {
       if (match.game !== 'Hand and Foot' || !match.handFoot || match.handFoot.format !== 'teams' || !Array.isArray(match.handFoot.sides) || match.handFoot.sides.length < 2) return null;
-      const sides = match.handFoot.sides.filter((s) => Array.isArray(s) && s.length);
+      const sides = match.handFoot.sides
+        .map((s) => (Array.isArray(s) ? s.slice() : (Array.isArray(s && s.members) ? s.members.slice() : [])))
+        .filter((m) => m.length);
       if (sides.length < 2) return null;
       const winSet = new Set(winners || []);
       const rows = sides.map((members) => {
