@@ -43,7 +43,7 @@ test('a 2-player Hand and Foot match scores four rounds, survives reload, and la
   expect(game.rounds[0].scores['Ann & Bo']).toBeUndefined();
 
   await page.reload({waitUntil:'domcontentloaded'});
-  await expect(page.locator('#scorecard-body')).toContainText('2055');
+  await expect(page.locator('#scorecard-body')).toContainText('2,055');
   game=await readGame(page);
   expect(game.currentRound).toBe(2);
   expect(game.rounds[0].scores.Ann).toBe(2055);

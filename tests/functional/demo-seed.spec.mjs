@@ -243,7 +243,7 @@ test.describe('test-only fixture views', () => {
     await expect(hidden(page, 'game-screen')).not.toHaveClass(/hidden/);
     await expect(page.locator('#game-screen')).toHaveAttribute('data-game', 'Hand and Foot');
     await expect(page.locator('#slice2-board, #game-screen')).toContainText(/Canasta/);
-    await expect(page.locator('#scorecard-body')).toContainText('3695');
+    await expect(page.locator('#scorecard-body')).toContainText('3,695');
     await expect(page.locator('#scorecard-body')).toContainText(/Megan|Matt/);
     const live = await page.evaluate(() => {
       try { return JSON.parse(localStorage.getItem('gn_current') || 'null'); }

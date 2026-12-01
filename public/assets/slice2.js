@@ -686,23 +686,28 @@
     // Hide duplicate "+ Name" quick-add chips for bench players already visible in "On the bench".
     const chipWrap = roster.parentElement && roster.parentElement.querySelector('.s2-quick-chips');
     if (chipWrap) {
-      const visibleBench = new Set(
-        [...roster.querySelectorAll('.s2-pick')]
-          .filter((row) => !row.hidden)
-          .filter((row) => {
-            const r = row.getBoundingClientRect();
-            return r.height > 0 && r.top >= box.top - 2 && r.bottom <= box.bottom + 2;
-          })
-          .map((row) => row.querySelector('[data-s2-player]')?.dataset.s2Player || '')
-          .filter(Boolean)
-      );
-      let shownChips = 0;
-      chipWrap.querySelectorAll('.s2-quick-chip').forEach((chip) => {
-        const dup = visibleBench.has(chip.dataset.s2Player || '');
-        chip.hidden = dup;
-        if (!dup) shownChips += 1;
-      });
-      chipWrap.hidden = shownChips === 0;
+      if (!scrolls) {
+        chipWrap.querySelectorAll('.s2-quick-chip').forEach((chip) => { chip.hidden = true; });
+        chipWrap.hidden = true;
+      } else {
+        const visibleBench = new Set(
+          [...roster.querySelectorAll('.s2-pick')]
+            .filter((row) => !row.hidden)
+            .filter((row) => {
+              const r = row.getBoundingClientRect();
+              return r.height > 0 && r.top >= box.top - 2 && r.bottom <= box.bottom + 2;
+            })
+            .map((row) => row.querySelector('[data-s2-player]')?.dataset.s2Player || '')
+            .filter(Boolean)
+        );
+        let shownChips = 0;
+        chipWrap.querySelectorAll('.s2-quick-chip').forEach((chip) => {
+          const dup = visibleBench.has(chip.dataset.s2Player || '');
+          chip.hidden = dup;
+          if (!dup) shownChips += 1;
+        });
+        chipWrap.hidden = shownChips === 0;
+      }
     }
     if (scrolls && below > 0) {
       cue.textContent = `${below} more below ↓`;

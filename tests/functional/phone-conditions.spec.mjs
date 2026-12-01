@@ -318,8 +318,8 @@ test('Canasta entry shows four-digit team totals on 375', async ({page}) => {
   await page.locator('#slice2-enter-btn, #submit-action-btn').first().click();
   const modal = page.locator('#score-entry-modal');
   await expect(modal).not.toHaveClass(/hidden/);
-  await expect(modal).toContainText('3695');
-  await expect(modal).toContainText('1430');
+  await expect(modal).toContainText('3,695');
+  await expect(modal).toContainText('1,430');
   await page.screenshot({path: `${SHOT}/canasta-entry-375-after.png`, fullPage: false});
 });
 
