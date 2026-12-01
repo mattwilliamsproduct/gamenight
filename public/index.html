@@ -14030,15 +14030,26 @@ button.dealer-name-indicator .dealer-player-label {
     }
     if(message) toast(message, 'warning');
   }
-  function showUnusualScoreConfirm(sample){
+  function showUnusualScoreConfirm(sample, playerName){
     const host=document.getElementById('score-entry-error');
+    const prefix=playerName?`${escapeHtml(playerName)}: `:'';
+    const msg=`${prefix}You entered ${Number(sample).toLocaleString()}. Is that correct?`;
     if(!host){
-      showScoreEntryError(`You entered ${Number(sample).toLocaleString()}. Is that correct?`);
+      showScoreEntryError(msg);
       return;
     }
     host.classList.remove('hidden');
-    host.innerHTML=`You entered ${Number(sample).toLocaleString()}. Is that correct? <button type="button" id="unusual-score-edit">Fix it</button> <button type="button" id="unusual-score-use">It's fine, save anyway</button>`;
-    host.querySelector('#unusual-score-edit')?.addEventListener('click', ()=>host.classList.add('hidden'));
+    host.innerHTML=`${msg} <button type="button" id="unusual-score-edit">Fix it</button> <button type="button" id="unusual-score-use">It's fine, save anyway</button>`;
+    host.querySelector('#unusual-score-edit')?.addEventListener('click', ()=>{
+      host.classList.add('hidden');
+      if(playerName && scoreEntryModalState){
+        scoreEntryModalState.reviewing=false;
+        document.getElementById('score-entry-modal')?.classList.remove('score-entry-reviewing');
+        const list=scoreEntryModalState.players||scoreEntryModalState.tablePlayers||[];
+        const idx=list.indexOf(playerName);
+        if(idx>=0 && typeof selectScoreEntryPlayer==='function') selectScoreEntryPlayer(idx);
+      }
+    });
     host.querySelector('#unusual-score-use')?.addEventListener('click', ()=>{
       if(scoreEntryModalState) scoreEntryModalState.unusualOk=true;
       host.classList.add('hidden');
@@ -22249,7 +22260,7 @@ ${isDealer
     const unusual=submittedPlayers.filter(p=>Math.abs(Number(checked.values[p]))>=floor);
     if(unusual.length && !scoreEntryModalState.unusualOk){
       const sample=checked.values[unusual[0]];
-      showUnusualScoreConfirm(sample);
+      showUnusualScoreConfirm(sample, unusual[0]);
       return false;
     }
     const allZero=submittedPlayers.length===0||submittedPlayers.every(p=>checked.values[p]===0);

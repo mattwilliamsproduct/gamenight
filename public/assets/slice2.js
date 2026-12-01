@@ -456,7 +456,7 @@
       ? benchHtml
       : `<div class="s2-roster" tabindex="0" role="region" aria-label="Seated and saved players">${seated ? `<h3 class="s2-roster-label" id="s2-seated-label">Ready to play <span class="s2-roster-count">${seated}</span></h3>` : ''}${seatsHtml}${benchHtml}</div><button type="button" class="s2-roster-more" data-s2-action="roster-more" hidden></button>`;
     const quickChipsHtml = (bench.length && selection.canAddMore)
-      ? `<div class="s2-quick-chips" role="group" aria-label="Quick add saved players">${bench.map((player) => `<button type="button" class="s2-quick-chip" data-s2-action="quick-add-chip" data-s2-player="${escapeHtml(player)}" aria-label="Quick add ${escapeHtml(player)}"><span class="s2-quick-chip-plus" aria-hidden="true">+</span><span>${escapeHtml(player)}</span></button>`).join('')}</div>`
+      ? `<div class="s2-quick-chips" role="group" aria-label="Quick add saved players" hidden>${bench.map((player) => `<button type="button" class="s2-quick-chip" data-s2-action="quick-add-chip" data-s2-player="${escapeHtml(player)}" aria-label="Quick add ${escapeHtml(player)}"><span class="s2-quick-chip-plus" aria-hidden="true">+</span><span>${escapeHtml(player)}</span></button>`).join('')}</div>`
       : '';
     return `<div class="s2-picker">
       ${!seated && !bench.length ? '' : rosterHtml}
