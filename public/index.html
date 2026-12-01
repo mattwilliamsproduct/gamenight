@@ -21379,7 +21379,8 @@ ${isDealer
               const on=got22List.includes(name);
               return `<label class="hf-check hf-got22-pill${on?' is-on':''}">
                 <input type="checkbox" data-check="got22" data-player="${escapeHtml(name)}" ${on?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'got22', '${escapeJsString(name)}')">
-                <span>${escapeHtml(name)}</span>
+                <span class="hf-got22-avatar-wrap">${getScoreEntryAvatarHtml(name,'hf-got22-avatar')}<span class="hf-got22-check" aria-hidden="true">✓</span></span>
+                <span class="hf-got22-name">${escapeHtml(name)}</span>
               </label>`;
             }).join('')}
           </div>
@@ -21391,8 +21392,9 @@ ${isDealer
     return `<article class="hf-team-card${active?' is-active':''}${phone?' is-phone-current':''}${handFootSideReady(entry)?' is-complete':''}${members.length>=3?' hf-team-card--trio':''}" data-side="${escapeHtml(side)}">
       <header class="hf-team-id">
         <span class="hf-side-avatars${members.length>=3?' hf-side-avatars--trio':''}">${members.map(name=>getScoreEntryAvatarHtml(name,'score-entry-avatar')).join('')}</span>
-        <div class="hf-side-names">${active?'<span class="score-entry-up-now">Up now</span> ':''}${escapeHtml(sideDisplay)}</div>
+        <span class="hf-side-up-slot">${active?'<span class="score-entry-up-now">Up now</span>':''}</span>
         <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${Number(handFootMatchTotal(side)||0).toLocaleString()}</div></div>
+        <div class="hf-side-names" title="${escapeHtml(sideDisplay)}">${escapeHtml(sideDisplay)}</div>
       </header>
       <div class="hf-zone hf-zone-inputs">
         <div class="hf-num-row">
