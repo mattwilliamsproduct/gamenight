@@ -10944,6 +10944,22 @@ button.dealer-name-indicator .dealer-player-label {
       </div>
     </div>
 
+    <!-- Delete Past Night Confirm Modal -->
+    <div id="delete-night-confirm-modal" class="hidden fixed inset-0 flex items-center justify-center z-[130] p-4 opacity-0 transition-opacity bp-modal-viewport-shell">
+      <div onclick="closeDeleteNightConfirm()" class="absolute inset-0 bg-black/50 backdrop-blur-md"></div>
+      <div class="surface-raised bp-modal-panel bp-modal-panel--confirm p-6 md:p-7 relative pop-in">
+        <button type="button" onclick="closeDeleteNightConfirm()" class="bp-modal-close absolute top-4 right-6 text-4xl leading-none font-light" style="color:var(--muted);" aria-label="Close">&times;</button>
+        <div class="bp-modal-head text-center mb-5 pr-8">
+          <h3 id="delete-night-confirm-title" class="font-display text-3xl">Delete past game?</h3>
+          <p id="delete-night-confirm-body" class="text-sm font-semibold mt-2" style="color:var(--muted);">This removes the match from Past nights and Records. Player profiles stay.</p>
+        </div>
+        <div class="bp-match-actions pt-4 border-t hairline">
+          <button type="button" id="delete-night-cancel-btn" onclick="closeDeleteNightConfirm()" class="btn-ghost font-extrabold">Cancel</button>
+          <button type="button" id="delete-night-confirm-btn" onclick="confirmDeleteNightAction()" class="bp-btn-danger font-extrabold">Delete game</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Add Player Mid-Game -->
     <div id="add-player-modal" class="hidden fixed inset-0 flex items-center justify-center z-[85] p-4 opacity-0 transition-opacity bp-modal-viewport-shell">
       <div onclick="closeAddPlayerModal()" class="absolute inset-0 bg-black/45 backdrop-blur-md"></div>
@@ -17437,12 +17453,6 @@ ${isDealer
     if(!_racePath || _raceManual) return;
     _raceAutoIndex=-1;
     applyRaceFocus();
-    _racePlayerTimer=setInterval(()=>{
-      if(!_racePath || _raceManual) return;
-      _raceAutoIndex=_raceAutoIndex+1;
-      if(_raceAutoIndex>=_racePath.players.length) _raceAutoIndex=-1;
-      applyRaceFocus();
-    }, RACE_CYCLE_MS);
   }
 
   function startRaceNoteCycle(){
@@ -17477,7 +17487,7 @@ ${isDealer
     const nameEl=document.getElementById('montage-race-focus-name');
     if(!pill || !nameEl) return;
     const hot=raceHotName();
-    nameEl.textContent=hot||'Everyone';
+    nameEl.textContent=hot?`Highlighting ${hot}`:'Tap a player to highlight';
     const color=hot && _racePath ? _racePath.colors[hot] : '#fff';
     pill.style.setProperty('--race-color', color);
     pill.classList.toggle('is-all', !hot);
@@ -17487,7 +17497,8 @@ ${isDealer
     const legend=document.getElementById('montage-race-legend');
     if(!legend) return;
     const anyHot=!!raceHotName();
-    legend.innerHTML=path.players.map(name=>{
+    const allPill=`<button type="button" class="montage-race-key${anyHot?'':' is-hot'}" data-race-all="1" aria-pressed="${anyHot?'false':'true'}" style="--race-color:#fff"><span class="montage-race-name">Everyone</span></button>`;
+    legend.innerHTML=allPill+path.players.map(name=>{
       const hot=racePlayerIsHot(path, name);
       const color=path.colors[name];
       const state=hot?'is-hot':(anyHot?'is-dim':'');
@@ -17496,6 +17507,11 @@ ${isDealer
         <span class="montage-race-name">${escapeHtml(name)}</span>
       </button>`;
     }).join('');
+    legend.querySelector('[data-race-all]')?.addEventListener('click',()=>{
+      _raceManual=null;
+      _raceAutoIndex=-1;
+      applyRaceFocus();
+    });
     legend.querySelectorAll('[data-race-player]').forEach(btn=>{
       btn.addEventListener('click',()=>selectRacePlayer(btn.getAttribute('data-race-player')));
     });
@@ -18326,6 +18342,8 @@ ${isDealer
   function openCallGameModal(){
     if(!currentGame||isMatchOver(currentGame)){ toast('No active match', 'warning'); return; }
     _callGameMode='as-is';
+    const sel=document.getElementById('call-game-winner-select');
+    if(sel) sel.value='';
     renderCallGameModal();
     openModal('call-game-modal');
   }
@@ -18339,7 +18357,7 @@ ${isDealer
     const isTeamHF=isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
     const cfg=configs[currentGame.name];
     const sideMembersOf=(side)=>Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
-    const options=isTeamHF
+    const baseOptions=isTeamHF
       ? currentGame.handFoot.sides.map((side,idx)=>{
           const members=sideMembersOf(side);
           return {
@@ -18355,10 +18373,26 @@ ${isDealer
           label:p,
           score:Number(currentGame.totals?.[p]??0)
         }));
+    const options=baseOptions.slice();
+    if(baseOptions.length>=2){
+      const bestScore=baseOptions[0].score;
+      const tiedLeaders=baseOptions.filter(o=>o.score===bestScore);
+      if(tiedLeaders.length>=2){
+        const tiedMembers=[...new Set(tiedLeaders.flatMap(o=>o.members))];
+        const tiedLabel=tiedLeaders.map(o=>o.label).join(' & ');
+        options.unshift({
+          key:`tie:${tiedMembers.join('|')}`,
+          members:tiedMembers,
+          label:`Tie / Co-winners: ${tiedLabel}`,
+          score:bestScore
+        });
+      }
+    }
     if(sel){
       const prev=sel.value;
       sel.innerHTML=options.map(opt=>`<option value="${escapeHtml(opt.key)}">${escapeHtml(opt.label)} (${opt.score.toLocaleString()})</option>`).join('');
       if(prev&&options.some(o=>o.key===prev)) sel.value=prev;
+      else if(options.length) sel.value=options[0].key;
     }
     const modeWrap=document.getElementById('call-game-mode-wrap');
     const booksWrap=document.getElementById('call-game-books-wrap');
@@ -18411,7 +18445,9 @@ ${isDealer
     }
     const selVal=document.getElementById('call-game-winner-select')?.value||'';
     let winners=[];
-    if(selVal.startsWith('team:')){
+    if(selVal.startsWith('tie:')){
+      winners=selVal.slice(4).split('|').filter(Boolean);
+    } else if(selVal.startsWith('team:')){
       const idx=parseInt(selVal.slice(5),10);
       winners=sideMembersOf(currentGame.handFoot?.sides?.[idx]);
     } else if(selVal.startsWith('player:')){
@@ -18419,7 +18455,10 @@ ${isDealer
     } else {
       const cfg=configs[currentGame.name];
       const sorted=sortPlayersByTotal(getActivePlayers(currentGame), currentGame.totals, cfg);
-      if(sorted.length) winners=[sorted[0]];
+      if(sorted.length){
+        const best=currentGame.totals?.[sorted[0]];
+        winners=sorted.filter(p=>currentGame.totals?.[p]===best);
+      }
     }
     const data=createSavedMatchSnapshot(currentGame, winners, {
       endedEarly:true,
@@ -23033,8 +23072,30 @@ ${isDealer
     if(game.name==='Beat the Heat' && !(Number(probe.endScore)>0)) probe.endScore=getEndScoreForGame(game)||66;
     return probe;
   }
+  function isAbandonedZeroRoundGame(game){
+    if(!game) return true;
+    const played=window.BPGScorebook&&BPGScorebook.scoringRoundCount
+      ? BPGScorebook.scoringRoundCount(game.rounds||[])
+      : (game.rounds||[]).length;
+    if(played>0) return false;
+    if(Object.values(game.totals||{}).some(v=>Number(v)!==0)) return false;
+    if(Object.values(game.currentBids||{}).some(v=>v!==''&&v!=null)) return false;
+    return true;
+  }
   function saveForLater(after){
     if(!currentGame)return;
+    if(isAbandonedZeroRoundGame(currentGame)){
+      const id=currentGame.id;
+      const idx=history.findIndex(h=>h&&String(h.id)===String(id));
+      if(idx>=0){ history.splice(idx,1); markHistoryChanged(); }
+      currentGame=null;
+      releaseWakeLock();
+      saveData({fullPersist:true, syncCold:true});
+      if(window.BPGSlice2) BPGSlice2.refresh('home');
+      if(typeof after==='function') after(null);
+      else goHome();
+      return;
+    }
     const totals=JSON.stringify(currentGame.totals||{});
     const rounds=JSON.stringify(currentGame.rounds||[]);
     const snapshot=parkActiveMatch();
@@ -23104,14 +23165,14 @@ ${isDealer
     currentLosers=sorted.filter(p=>data.totals[p]===worst);
     const scoreNight=!!(window.BPGScorebook&&BPGScorebook.countsForScoreMagnitude&&BPGScorebook.countsForScoreMagnitude(data));
     const alerts=silent||!scoreNight?[]:analyzeRecords(data);
-    const existing=history.findIndex(h=>h.id===data.id);
-    if(existing>=0) history.splice(existing,1);
+    history=history.filter(h=>!(h&&(String(h.id)===String(data.id)||(data.gameId&&String(h.gameId)===String(data.gameId)))));
     history.unshift(data);
     markHistoryChanged();
     if(!silent) stashScorecardReceipt();
     else clearScorecardReceiptStash();
     currentGame=null;
     releaseWakeLock(); saveData();
+    if(window.BPGSlice2) BPGSlice2.refresh('home');
 
     if(silent){ goHome(); return; }
     showPostGameStage();
@@ -24087,15 +24148,37 @@ ${isDealer
     }).join('');
   }
 
+  let _pendingDeleteNightConfirm = null;
+  function openDeleteNightConfirm(label, onConfirm){
+    _pendingDeleteNightConfirm = typeof onConfirm === 'function' ? onConfirm : null;
+    const titleEl = document.getElementById('delete-night-confirm-title');
+    const bodyEl = document.getElementById('delete-night-confirm-body');
+    if(titleEl) titleEl.textContent = `Delete this ${label || 'saved'} game?`;
+    if(bodyEl) bodyEl.textContent = 'It will be removed from Past nights and Records. Player profiles and any live match stay untouched.';
+    openModal('delete-night-confirm-modal');
+  }
+  function closeDeleteNightConfirm(){
+    _pendingDeleteNightConfirm = null;
+    closeModal('delete-night-confirm-modal');
+  }
+  function confirmDeleteNightAction(){
+    const fn = _pendingDeleteNightConfirm;
+    _pendingDeleteNightConfirm = null;
+    closeModal('delete-night-confirm-modal');
+    if(typeof fn === 'function') fn();
+  }
+
   function deleteMatchRecord(id){
     const g = history.find(h => h.id === id); if(!g) return;
-    if(!confirm(`Delete this ${g.game} night from history? The scores from ${g.date} are removed. Player profiles stay.`)) return;
-    history = history.filter(h => h.id !== id);
-    markHistoryChanged();
-    saveData({ fullPersist: true, syncCold: true });
-    toast(`🗑 ${g.game} record deleted`, 'warning');
-    renderHistoryList();
-    renderHallOfFame();
+    const label = displayGameName(g.game);
+    openDeleteNightConfirm(label, ()=>{
+      history = history.filter(h => h.id !== id);
+      markHistoryChanged();
+      saveData({ fullPersist: true, syncCold: true });
+      toast(`🗑 ${label} record deleted`, 'warning');
+      renderHistoryList();
+      renderHallOfFame();
+    });
   }
 
   function openScorecard(id){

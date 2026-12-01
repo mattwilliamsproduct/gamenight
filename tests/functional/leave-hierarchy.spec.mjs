@@ -218,3 +218,54 @@ test('Canasta Run it back keeps the same sides and clears the new scores', async
   expect(rematch.scores.length).toBeGreaterThan(0);
   expect(rematch.scores.every(total => total === 0)).toBe(true);
 });
+
+test('QA bugs 1-5: modal buttons stay inside, styled delete modal, Round 0 not saved, Call game tie + clears banner', async ({page}) => {
+  await page.setViewportSize({width: 1024, height: 768});
+  await boot(page);
+  // Bug 4: saving for later on an abandoned Round 0 all-zero match does not pollute Past nights.
+  await liveGame(page, {name: 'Five Crowns', roster: ['Hazel', 'Otis', 'Juniper'], rounds: [], totals: {Hazel: 0, Otis: 0, Juniper: 0}, maxRounds: 11});
+  await page.evaluate(() => saveForLater());
+  expect(await page.evaluate(() => history.length)).toBe(0);
+
+  // Bug 1 & Bug 5: Call game on low-score-wins tie defaults to Tie / Co-winners, keeps footer buttons inside modal, and clears Unfinished banner.
+  await liveGame(page, {
+    name: 'Five Crowns',
+    roster: ['Hazel', 'Otis', 'Juniper'],
+    rounds: [{round: 1, scores: {Hazel: 4, Otis: 4, Juniper: 12}}],
+    totals: {Hazel: 4, Otis: 4, Juniper: 12},
+    maxRounds: 11
+  });
+  // Park first so an unfinished copy exists in history, then resume and Call game.
+  await page.evaluate(() => {
+    const id = currentGame.id;
+    saveForLater();
+    resumeMatch(id);
+  });
+  await page.locator('#actions-btn').click();
+  await page.locator('#actions-call-game-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeVisible();
+  const fit = await page.evaluate(() => {
+    const panel = document.querySelector('#call-game-modal .bp-modal-panel').getBoundingClientRect();
+    const btn = document.getElementById('call-game-confirm-btn').getBoundingClientRect();
+    return {btnRight: btn.right, panelRight: panel.right, selected: document.getElementById('call-game-winner-select').value};
+  });
+  expect(fit.btnRight, 'Call game button stays inside modal').toBeLessThanOrEqual(fit.panelRight + 1);
+  expect(fit.selected).toBe('tie:Hazel|Otis');
+  await page.locator('#call-game-confirm-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeHidden();
+  expect(await page.evaluate(() => history[0].winners)).toEqual(['Hazel', 'Otis']);
+  expect(await page.evaluate(() => history.length)).toBe(1);
+  await page.evaluate(() => { closeModal('victory-modal'); goHome(); });
+  await expect(page.locator('.s2-unfinished-banner')).toHaveCount(0);
+
+  // Bug 3: Delete game in Past nights uses styled in-app confirmation modal (no native window.confirm).
+  let nativeDialogs = 0;
+  page.on('dialog', (d) => { nativeDialogs += 1; d.dismiss(); });
+  await page.evaluate(() => { showHistory(); if (window.BPGSlice2) BPGSlice2.setRecordsPane('nights'); });
+  await page.locator('.s2-night-card [data-s2-action="night-delete"]').first().click();
+  await expect(page.locator('#delete-night-confirm-modal')).toBeVisible();
+  expect(nativeDialogs).toBe(0);
+  await page.locator('#delete-night-confirm-btn').click();
+  await expect(page.locator('#delete-night-confirm-modal')).toBeHidden();
+  expect(await page.evaluate(() => history.length)).toBe(0);
+});

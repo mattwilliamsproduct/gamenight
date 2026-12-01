@@ -1695,9 +1695,15 @@
       const match = (table.history || []).find((row) => row && String(row.id) === String(id));
       const rawLabel = match && (match.game || match.name) ? String(match.game || match.name) : '';
       const label = rawLabel && typeof displayGameName === 'function' ? displayGameName(rawLabel) : (rawLabel || 'saved');
-      if (!window.confirm(`Delete this past ${label} game? It leaves Past nights and Records. The live match is not deleted.`)) return;
-      if (typeof deletePastNight === 'function') deletePastNight(id);
-      paintRecords();
+      const performDelete = () => {
+        if (typeof deletePastNight === 'function') deletePastNight(id);
+        paintRecords();
+      };
+      if (typeof openDeleteNightConfirm === 'function') {
+        openDeleteNightConfirm(label, performDelete);
+      } else {
+        performDelete();
+      }
     } else if (action === 'night-resume') {
       const id = coerceMatchId(target.dataset.s2Id);
       if (id != null && typeof resumeMatch === 'function') resumeMatch(id);

@@ -6729,3 +6729,72 @@ html.porch-ledger.slice2-tv .bp-call-books-row {
   gap: 10px;
   font-weight: 700;
 }
+
+/* Bug 1 fix: keep footer action buttons strictly inside Sub In, Call Game, and Delete Confirm modals */
+html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-confirm-modal) > .bp-modal-panel {
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  width: min(32rem, calc(100vw - 2rem)) !important;
+  max-width: min(32rem, calc(100vw - 2rem)) !important;
+}
+
+html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-confirm-modal) .bp-match-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-confirm-modal) .bp-match-actions > button {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 44px !important;
+  padding: 0.65rem 1.25rem !important;
+  font-size: 0.96rem !important;
+  line-height: 1.15 !important;
+  box-sizing: border-box !important;
+}
+
+/* Bug 2 fix: clean non-overlapping Place-by-Round montage header + tap-to-highlight pills */
+#stat-montage .montage-race-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  position: relative !important;
+}
+
+#stat-montage .montage-race-focus {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  order: 2 !important;
+  padding: 4px 12px !important;
+  font-size: 0.84rem !important;
+  min-height: 0 !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: none !important;
+}
+
+#stat-montage .montage-race-focus-name {
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+}
+
+#stat-montage .montage-race-head-copy {
+  order: 1 !important;
+  text-align: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}

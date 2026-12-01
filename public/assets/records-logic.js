@@ -1165,7 +1165,7 @@
 
   function buildShameAwards(data, playerList, wizardBidStats) {
     const games = data.games || {};
-    const lastStreak = (playerList || []).slice().sort((a, b) => b.longestLast - a.longestLast)[0];
+    const lastStreak = (playerList || []).filter((p) => (p && p.longestLast || 0) >= 1).slice().sort((a, b) => b.longestLast - a.longestLast)[0] || null;
     const missed = Object.entries(wizardBidStats || {}).map(([player, stats]) => ({
       player,
       value: stats.busted,
