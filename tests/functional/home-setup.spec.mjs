@@ -207,17 +207,23 @@ test('tablet Home offers 1-tap quick-add chips and built-in QWERTY keypad with i
   const field = page.locator('#quick-add-player');
   await expect(field).toHaveAttribute('inputmode', 'none');
 
-  // 1-tap quick-add chips list only unseated saved players.
-  const chips = page.locator('.s2-quick-chip');
-  await expect(chips).toHaveCount(2);
-  await expect(chips.nth(0)).toContainText('Bea');
-  await expect(chips.nth(1)).toContainText('Silas');
-  await page.locator('.s2-quick-chip[data-s2-player="Bea"]').click();
-  await expect(page.locator('.s2-seat-name').filter({hasText: 'Bea'})).toHaveCount(1);
-  await expect(page.locator('.s2-quick-chip[data-s2-player="Bea"]')).toHaveCount(0);
+  // #7: When all bench players are already visible in "On the bench", no duplicate quick-add chips appear.
+  await expect(page.locator('.s2-quick-chip:visible')).toHaveCount(0);
+
+  // When the roster overflows on tablet, off-screen bench players get 1-tap quick-add chips.
+  await seedHome(page, {
+    seated: ['Hazel', 'Otis', 'Juniper', 'Rafael', 'Nora', 'Owen'],
+    bench: ['Bea', 'Silas', 'Milo', 'Clara', 'Theo', 'Ruby', 'Felix', 'Zara']
+  });
+  const visibleChip = page.locator('.s2-quick-chip:visible').last();
+  await expect(visibleChip).toBeVisible();
+  const chipPlayer = await visibleChip.getAttribute('data-s2-player');
+  await visibleChip.click();
+  await expect(page.locator('.s2-seat-name').filter({hasText: chipPlayer})).toHaveCount(1);
   await expect(page.locator('#bp-qwerty-sheet')).toBeHidden();
 
   // Tapping the input opens the built-in Back Porch QWERTY keypad without covering Tonight's table.
+  await seedHome(page, {seated: ['Hazel', 'Otis'], bench: ['Bea', 'Silas']});
   await field.click();
   const sheet = page.locator('#bp-qwerty-sheet');
   await expect(sheet).toBeVisible();

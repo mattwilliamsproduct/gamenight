@@ -6171,6 +6171,11 @@ html.porch-ledger.slice2-tv .s2-quick-chips {
   flex: 0 0 auto;
 }
 
+html.porch-ledger.slice2-tv .s2-quick-chips[hidden],
+html.porch-ledger.slice2-tv .s2-quick-chip[hidden] {
+  display: none !important;
+}
+
 html.porch-ledger.slice2-tv .s2-quick-chips::-webkit-scrollbar {
   display: none;
 }

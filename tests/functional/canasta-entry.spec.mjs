@@ -525,6 +525,7 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await expect(page.locator('#hf-team-board .hf-h2h-banner-meld')).toHaveText('120 to meld');
   await expect(page.locator('#hf-team-board .hf-h2h-card')).toHaveCount(2);
   await expect(page.locator('#slice2-board-bar .s2-board-context-wild')).toContainText(/Meld\s+120/);
+  await expect(page.locator('#slice2-board-sub')).toContainText(/6\s+players/);
   await page.locator('#slice2-enter-btn').click();
   await expect(page.locator('#score-entry-context .se-context-pill')).toHaveText('Meld minimum 120');
   await page.locator('#score-entry-modal').getByRole('button', {name: 'Cancel'}).click();

@@ -10905,7 +10905,7 @@ button.dealer-name-indicator .dealer-player-label {
           <select id="sub-original-select" class="bp-select bp-sub-select"></select>
           <label class="bp-sub-field-label" for="sub-player-input">Who is covering their seat?</label>
           <div id="sub-candidate-chips" class="bp-sub-chips" role="group" aria-label="Saved players"></div>
-          <input id="sub-player-input" type="text" placeholder="Type helper name..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="bp-sub-input">
+          <input id="sub-player-input" type="text" placeholder="Or type a guest name..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="bp-sub-input">
           <p id="sub-in-error" class="inline-form-error hidden" role="alert"></p>
         </div>
         <div class="bp-match-actions pt-4 border-t hairline">
@@ -18251,7 +18251,7 @@ ${isDealer
   function activeSubBadgeForPlayer(game, playerName){
     const sub=activeSubForPlayer(game, playerName);
     if(!sub) return '';
-    return `<span class="bp-sub-badge" title="${escapeHtml(sub.subPlayerId)} covering for ${escapeHtml(playerName)} since Round ${sub.startRound}">Sub: ${escapeHtml(sub.subPlayerId)}</span>`;
+    return `<button type="button" class="bp-sub-badge" onclick="event.stopPropagation();openSubInModal();" title="${escapeHtml(sub.subPlayerId)} covering for ${escapeHtml(playerName)} since Round ${sub.startRound}. Tap to end sub.">Sub: ${escapeHtml(sub.subPlayerId)}</button>`;
   }
   function openSubInModal(){
     if(!currentGame||isMatchOver(currentGame)){ toast('No active match', 'warning'); return; }
@@ -18267,7 +18267,7 @@ ${isDealer
       activeWrap.innerHTML=activeSubs.length
         ? activeSubs.map(({s,idx})=>`<div class="bp-sub-active-row">
             <span><strong>${escapeHtml(s.originalPlayerId)}</strong> · Sub: <strong>${escapeHtml(s.subPlayerId)}</strong> <span class="bp-sub-since">(since R${s.startRound})</span></span>
-            <button type="button" class="btn-ghost bp-sub-return-btn" data-sub-return="${idx}" onclick="returnSubToSeat(${idx})">Return to seat</button>
+            <button type="button" class="btn-ghost bp-sub-return-btn" data-sub-return="${idx}" onclick="returnSubToSeat(${idx})">End sub · ${escapeHtml(s.originalPlayerId)} is back</button>
           </div>`).join('')
         : '';
     }
@@ -19762,7 +19762,7 @@ ${isDealer
           ${lateJoinNoteMarkup(currentGame,p)}
         </td>
         ${showSubmittedBids?`<td data-sc-part="lead" class="scorecard-col-bid scorecard-col-bid--wizard py-2 text-center align-middle">${wizardCurrentBid}</td>`:''}
-        <td data-sc-part="lead" class="scorecard-col-total scorecard-total-cell px-2 py-2 font-jakarta font-extrabold tv-stat-num font-mono-num ${isLeader?'leader-text':''}"><div class="scorecard-total-stack"><span class="scorecard-total-value">${currentGame.totals[p]}</span></div>${hiddenLifePreserverMarkup(currentGame.rounds, visibleScorecardRounds.map(entry=>entry.index), p)}</td>`;
+        <td data-sc-part="lead" class="scorecard-col-total scorecard-total-cell px-2 py-2 font-jakarta font-extrabold tv-stat-num font-mono-num ${isLeader?'leader-text':''}"><div class="scorecard-total-stack"><span class="scorecard-total-value">${isHandFootGame(currentGame)?Number(currentGame.totals[p]??0).toLocaleString():currentGame.totals[p]}</span></div>${hiddenLifePreserverMarkup(currentGame.rounds, visibleScorecardRounds.map(entry=>entry.index), p)}</td>`;
       // Past rounds
       visibleScorecardRounds.forEach(({round:r,index:rIdx})=>{
         let missClass='', missTitle='', exactTdClass='';
@@ -21378,7 +21378,7 @@ ${isDealer
       <header class="hf-team-id">
         <span class="hf-side-avatars${members.length>=3?' hf-side-avatars--trio':''}">${members.map(name=>getScoreEntryAvatarHtml(name,'score-entry-avatar')).join('')}</span>
         <div class="hf-side-names">${active?'<span class="score-entry-up-now">Up now</span> ':''}${escapeHtml(sideDisplay)}</div>
-        <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${handFootMatchTotal(side)}</div></div>
+        <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${Number(handFootMatchTotal(side)||0).toLocaleString()}</div></div>
       </header>
       <div class="hf-zone hf-zone-inputs">
         <div class="hf-num-row">
@@ -21417,7 +21417,7 @@ ${isDealer
       <header class="hf-team-id">
         <span class="hf-side-avatars${members.length>=3?' hf-side-avatars--trio':''}">${members.map(name=>getScoreEntryAvatarHtml(name,'score-entry-avatar')).join('')}</span>
         <div class="hf-side-names">${escapeHtml(handFootSideLabel(side))}</div>
-        <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${handFootMatchTotal(side)}</div></div>
+        <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${Number(handFootMatchTotal(side)||0).toLocaleString()}</div></div>
       </header>
         <div class="hf-saved-total">
         <div class="score-entry-meta-label">Older round · total only</div>

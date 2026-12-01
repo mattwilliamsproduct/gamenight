@@ -252,6 +252,10 @@
 
   function boardSubLine(game) {
     const bits = [];
+    const activeCount = typeof getActivePlayers === 'function' ? getActivePlayers(game).length : (game.originalRoster || []).length;
+    if (activeCount > 0) {
+      bits.push({ text: `${activeCount}\u00a0${activeCount === 1 ? 'player' : 'players'}`, kind: 'count' });
+    }
     if (game.name === 'Five Crowns') {
       const wilds = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
       const wild = wilds[(game.currentRound || 1) - 1];
@@ -679,6 +683,27 @@
     const box = scroller.getBoundingClientRect();
     const rows = [...scroller.querySelectorAll('.s2-seat, .s2-pick')].filter((row) => !row.hidden);
     const below = rows.filter((row) => row.getBoundingClientRect().bottom > box.bottom + 2).length;
+    // Hide duplicate "+ Name" quick-add chips for bench players already visible in "On the bench".
+    const chipWrap = roster.parentElement && roster.parentElement.querySelector('.s2-quick-chips');
+    if (chipWrap) {
+      const visibleBench = new Set(
+        [...roster.querySelectorAll('.s2-pick')]
+          .filter((row) => !row.hidden)
+          .filter((row) => {
+            const r = row.getBoundingClientRect();
+            return r.height > 0 && r.top >= box.top - 2 && r.bottom <= box.bottom + 2;
+          })
+          .map((row) => row.querySelector('[data-s2-player]')?.dataset.s2Player || '')
+          .filter(Boolean)
+      );
+      let shownChips = 0;
+      chipWrap.querySelectorAll('.s2-quick-chip').forEach((chip) => {
+        const dup = visibleBench.has(chip.dataset.s2Player || '');
+        chip.hidden = dup;
+        if (!dup) shownChips += 1;
+      });
+      chipWrap.hidden = shownChips === 0;
+    }
     if (scrolls && below > 0) {
       cue.textContent = `${below} more below ↓`;
       cue.dataset.dir = 'down';
