@@ -498,6 +498,22 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('#hf-zero-confirm')).toContainText(/Nora, Theo & Ruby \(Cards left\)/);
+  // On iPad landscape (1024x768), the soft-confirm sits in the right keypad column and both ROUND TOTAL bars stay completely visible inside the rows viewport.
+  const ipadFit = await page.evaluate(() => {
+    const rowsBox = document.getElementById('score-entry-rows').getBoundingClientRect();
+    const totals = [...document.querySelectorAll('.hf-team-card .hf-total')].map((el) => el.getBoundingClientRect());
+    const confirmBox = document.getElementById('hf-zero-confirm')?.getBoundingClientRect();
+    return {
+      rowsOverflowY: getComputedStyle(document.getElementById('score-entry-rows')).overflowY,
+      allTotalsVisible: totals.length === 2 && totals.every((b) => b.bottom <= rowsBox.bottom + 2),
+      confirmInSide: !!document.getElementById('hf-side-confirm-slot')?.contains(document.getElementById('hf-zero-confirm')),
+      confirmVisible: !!(confirmBox && confirmBox.height > 20)
+    };
+  });
+  expect(ipadFit.rowsOverflowY).toBe('auto');
+  expect(ipadFit.confirmInSide, 'soft-confirm sits in keypad column instead of pushing team cards down').toBe(true);
+  expect(ipadFit.confirmVisible).toBe(true);
+  expect(ipadFit.allTotalsVisible, 'both 6-player ROUND TOTAL bars fit completely on iPad landscape').toBe(true);
   await page.locator('#hf-zero-confirm-cancel').click();
 
   // Typing Team 1 Cards left = 25 submits immediately without soft-confirm.

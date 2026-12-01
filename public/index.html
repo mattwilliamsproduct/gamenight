@@ -10876,6 +10876,7 @@ button.dealer-name-indicator .dealer-player-label {
               <button type="button" id="score-entry-key-00" onclick="scoreEntryKey('00')" class="score-entry-key score-entry-key-00 hidden" aria-label="Double zero"></button>
             </div>
             <div id="hf-keypad-help" class="hf-keypad-help hf-help hidden" aria-live="polite"></div>
+            <div id="hf-side-confirm-slot" class="hf-side-confirm-slot hidden"></div>
           </div>
         </div>
 
@@ -21254,6 +21255,8 @@ ${isDealer
     modal.classList.add('opacity-0');
     modal.classList.remove('hf-cards-left','hf-no-minus','hf-basic-entry','hf-dense','hf-keypad-idle');
     document.getElementById('hf-rate-bar')?.classList.add('hidden');
+    const sideConfirm=document.getElementById('hf-side-confirm-slot');
+    if(sideConfirm){ sideConfirm.innerHTML=''; sideConfirm.classList.add('hidden'); }
     setTimeout(()=>{
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -21492,7 +21495,14 @@ ${isDealer
         return entry?.shape==='saved'?handFootSavedCard(side, idx):handFootBasicCard(side, idx);
       }).join('');
       const actions=saved&&!editingTotal?`<div class="hf-legacy-actions"><button type="button" id="hf-edit-total" onclick="handFootStartTotalEdit()">Edit total</button></div>`:'';
-      rows.innerHTML=`${handFootPhoneNav(sides)}${handFootConfirmHtml()}<div class="hf-card-grid">${cards}</div>${actions}`;
+      const confirmMarkup=handFootConfirmHtml();
+      const sideConfirm=document.getElementById('hf-side-confirm-slot');
+      const useSideConfirm=!!(sideConfirm && !handFootIsPhone() && confirmMarkup);
+      if(sideConfirm){
+        sideConfirm.innerHTML=useSideConfirm?confirmMarkup:'';
+        sideConfirm.classList.toggle('hidden', !useSideConfirm);
+      }
+      rows.innerHTML=`${handFootPhoneNav(sides)}${useSideConfirm?'':confirmMarkup}<div class="hf-card-grid">${cards}</div>${actions}`;
     }
     const context = document.getElementById('score-entry-context');
     if(context){

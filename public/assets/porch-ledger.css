@@ -6809,4 +6809,84 @@ html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-c
   html.porch-ledger.slice2-tv body.active-match-view #save-indicator:not(.is-blocked):not(.bpg-try-demo-save) {
     display: none !important;
   }
+
+  /* iPad landscape Canasta fit: keep 6-player team cards compact so ROUND TOTAL is always visible, and allow smooth scrolling if ever shorter */
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.score-entry-tablet-land .score-entry-rows,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.score-entry-tablet-land.score-entry-managed-fit .score-entry-rows,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-rows {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card {
+    padding: 9px 11px !important;
+    gap: 6px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-id {
+    gap: 6px !important;
+    padding-bottom: 4px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-side-avatars--trio .score-entry-avatar {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card--trio .hf-side-names {
+    font-size: 0.96rem !important;
+    line-height: 1.16 !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-zone {
+    padding: 7px 9px !important;
+    gap: 6px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num {
+    min-height: 48px !important;
+    padding: 5px 9px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card--trio .hf-got22-pills {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card--trio .hf-got22-pill {
+    min-height: 44px !important;
+    padding: 0.25rem 0.35rem !important;
+    gap: 0.28rem !important;
+    font-size: 0.82rem !important;
+    min-width: 0 !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-team-card--trio .hf-got22-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total {
+    padding: 7px 10px !important;
+    gap: 0.1rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-side-confirm-slot:not(.hidden) {
+    margin-top: 4px;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-side-confirm-slot #hf-zero-confirm,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-side-confirm-slot .hf-confirm {
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    font-size: 0.88rem !important;
+    line-height: 1.3;
+  }
+}
+
+html.porch-ledger.slice2-tv #score-entry-modal:not(.hf-basic-entry) #hf-side-confirm-slot {
+  display: none !important;
 }
