@@ -518,10 +518,11 @@ test('prove-it: the lineup creates two pairs or two trios', () => {
 
 test('prove-it: a new Canasta round is Basic, Count, two checkboxes, and Cards left', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /Got the 22 · \+100/);
-  assert.match(html, /Went out · \+100/);
+  assert.match(html, /Got the 22/);
+  assert.match(html, /Went out/);
   assert.match(html, /Card points before subtracting cards left\./);
-  assert.match(html, /Cards left · subtract/);
+  assert.match(html, /Cards left/);
+  assert.match(html, /hf-guide-popover/);
   assert.match(html, /Meld minimum/);
   assert.match(html, /type="checkbox"/);
   assert.match(html, /data-check="got22"/);
