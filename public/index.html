@@ -20513,7 +20513,7 @@ ${isDealer
       const bits=[`Basic ${parts.basic??0}`,`Count ${parts.count??0}`];
       if(gotCount) bits.push(gotCount>1?`Got the 22 (${gotCount}) ${gotCount*100}`:'Got the 22 100');
       if(parts.wentOut) bits.push('Went out 100');
-      const left=parts.wentOut?0:(parts.cardsLeft??0);
+      const left=(parts.wentOut&&!parts.teamMode)?0:(parts.cardsLeft??0);
       return `${bits.join(' + ')} − Cards left ${left}`;
     }
     return `Card points ${parts.cardPoints} + bonuses ${parts.bonuses} − cards left ${parts.cardsLeft}`;
@@ -21954,7 +21954,7 @@ ${isDealer
       return;
     }
     if(entry.shape!=='basic') return;
-    if(field==='cardsLeft'&&entry.wentOut) return;
+    if(field==='cardsLeft'&&entry.wentOut&&handFootLocksCardsLeft(state.activePlayer)) return;
     if(field==='cardsLeft'&&v==='-'){
       showScoreEntryError('Cards left is subtracted, so type it as a positive number.');
       return;

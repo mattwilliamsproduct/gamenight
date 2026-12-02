@@ -152,7 +152,7 @@ test('phone keeps entries when switching teams and reviews both totals', async (
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('.hf-review')).toContainText('Ann');
   await expect(page.locator('.hf-review')).toContainText('Cy');
-  await expect(page.locator('.hf-review-total').first()).toHaveText('15');
+  await expect(page.locator('.hf-review-total').first()).toHaveText('115');
   await saveShot(page, 'canasta-phone-review-390x844-chromium');
   await page.locator('#score-entry-primary-btn').click();
   const game = await readGame(page);
