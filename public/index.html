@@ -19882,6 +19882,7 @@ ${isDealer
       gnPerfEnd(bodyAssignTimer);
     }
 
+    document.getElementById('scorecard-capture')?.classList.toggle('is-match-complete', !!over);
     if(over){
       document.getElementById('submit-section').classList.add('hidden');
       document.getElementById('game-over-section').classList.remove('hidden');
@@ -20281,11 +20282,12 @@ ${isDealer
       : `<div class="hf-h2h-banner"><span class="hf-h2h-banner-round">Round ${currentGame.currentRound} of 4</span>${meld!=null?`<span class="hf-h2h-banner-meld">${meld} to meld</span>`:''}</div>`;
     const cards=totals.map((t)=>{
       const leading=!tied&&t.total===leadMax;
-      const statusText=tied?'All square':(leading?'Leading':'Trailing');
+      const isWinner=!!over&&leading;
+      const statusText=tied?'All square':(over?(leading?'🏆 Winner':'Runner-up'):(leading?'Leading':'Trailing'));
       const deltaText=tied?'Tied':(leading?`+${diff.toLocaleString()}`:`−${diff.toLocaleString()}`);
       const subBadges=t.members.map(m=>activeSubBadgeForPlayer(currentGame, m)).filter(Boolean);
       const avatars=t.members.map(m=>getStreakAvatarHtml(m,'avatar-img hf-h2h-avatar')).join('');
-      return `<article class="hf-h2h-card${leading?' is-leader':''}">
+      return `<article class="hf-h2h-card${leading?' is-leader':''}${isWinner?' is-winner':''}">
         <div class="hf-h2h-top">
           <div class="hf-h2h-avatars">${avatars}</div>
           <div class="hf-h2h-id">

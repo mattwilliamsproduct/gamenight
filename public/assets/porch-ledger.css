@@ -7307,6 +7307,42 @@ html.porch-ledger.slice2-tv #score-entry-modal:not(.hf-basic-entry) #hf-side-con
   display: none !important;
 }
 
+/* Championship gold celebration for winning total & team when Match complete! is showing */
+html.porch-ledger.slice2-tv #hf-team-board .hf-h2h-card.is-winner {
+  background: linear-gradient(180deg, #fffdf6 0%, #fdf0cc 100%) !important;
+  border: 2px solid #d49b2a !important;
+  box-shadow: 0 8px 20px -10px rgba(180, 125, 18, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html.porch-ledger.slice2-tv #hf-team-board .hf-h2h-card.is-winner .hf-h2h-status,
+html.porch-ledger.slice2-tv #hf-team-board .hf-h2h-card.is-winner .hf-h2h-score {
+  color: #8a5a00 !important;
+}
+
+html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row,
+html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row > td {
+  background: #fdf8ea !important;
+}
+
+html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row .scorecard-total-value {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.24em !important;
+  padding: 0.16em 0.52em !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #fffdf6 0%, #fae6ad 100%) !important;
+  border: 2px solid #d49b2a !important;
+  color: #7a4f00 !important;
+  box-shadow: 0 5px 14px -4px rgba(180, 125, 18, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row .scorecard-total-value::before {
+  content: "🏆";
+  font-size: 0.7em;
+  line-height: 1;
+}
+
 @media (max-width: 760px) {
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-got22-avatar {
     width: 24px !important;
