@@ -493,6 +493,18 @@
     syncQwertySheet();
   }
 
+  function unfinishedRosterMatches(match, seatedPlayers) {
+    const seated = [...new Set((Array.isArray(seatedPlayers) ? seatedPlayers : []).map((p) => String(p || '').trim()).filter(Boolean))].sort();
+    if (!seated.length) return false;
+    const raw = Array.isArray(match?.originalRoster) && match.originalRoster.length
+      ? match.originalRoster
+      : (Array.isArray(match?.players) && match.players.length
+        ? match.players
+        : Object.keys(match?.totals || {}));
+    const matchPlayers = [...new Set(raw.map((p) => String(p || '').trim()).filter(Boolean))].sort();
+    return matchPlayers.length === seated.length && matchPlayers.every((p, i) => p === seated[i]);
+  }
+
   function unfinishedBannerMarkup(open) {
     if (!open.length) return '';
     const top = open[0];
@@ -545,7 +557,7 @@
           <button type="button" class="s2-btn s2-btn-primary" data-s2-action="resume">Resume</button>
         </div>
       </section>`;
-    })() : unfinishedBannerMarkup(unfinishedMatches(table.history));
+    })() : unfinishedBannerMarkup(unfinishedMatches(table.history).filter((m) => unfinishedRosterMatches(m, table.players)));
     // A long word shrinks to the seat width (about 0.56em per letter) so names wrap between words, not mid-word.
     const seatNameFit = (name) => {
       const longestWord = Math.max(0, ...String(name || '').split(/\s+/).map((word) => word.length));

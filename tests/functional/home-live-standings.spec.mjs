@@ -259,10 +259,11 @@ test('several unfinished matches show only the newest on Home', async ({page}) =
   await boot(page, '/?demo=try');
   await page.evaluate(() => {
     currentGame = null;
+    players = ['Owen', 'Nora'];
     history = (history || []).filter((match) => window.BPGScorebook && BPGScorebook.isCompletedHistoryMatch(match));
     history.push(
-      {id: 501, game: 'Wizard', completed: false, currentRound: 3, maxRounds: 13, totals: {Nora: 10}, winners: [], rounds: [{round: 2, scores: {Nora: 10}}], originalRoster: ['Nora']},
-      {id: 900, game: 'Five Crowns', completed: false, currentRound: 4, maxRounds: 11, totals: {Owen: 8}, winners: [], rounds: [{round: 3, scores: {Owen: 8}}], originalRoster: ['Owen']}
+      {id: 501, game: 'Wizard', completed: false, currentRound: 3, maxRounds: 13, totals: {Nora: 10, Owen: 5}, winners: [], rounds: [{round: 2, scores: {Nora: 10, Owen: 5}}], originalRoster: ['Nora', 'Owen']},
+      {id: 900, game: 'Five Crowns', completed: false, currentRound: 4, maxRounds: 11, totals: {Owen: 8, Nora: 12}, winners: [], rounds: [{round: 3, scores: {Owen: 8, Nora: 12}}], originalRoster: ['Owen', 'Nora']}
     );
     if (typeof goHome === 'function') goHome();
     if (window.BPGSlice2) BPGSlice2.refresh('home');
@@ -272,6 +273,17 @@ test('several unfinished matches show only the newest on Home', async ({page}) =
   await expect(banner).toContainText('Round 4 of 11');
   await expect(banner).not.toContainText('View all');
   await expect(page.locator('[data-s2-action="unfinished-all"]')).toHaveCount(0);
+  // Changing the seated group hides the Home Unfinished banner (still resumable in Past nights).
+  await page.evaluate(() => {
+    players = ['Owen', 'Nora', 'Priya'];
+    if (window.BPGSlice2) BPGSlice2.refresh('home');
+  });
+  await expect(page.locator('.s2-unfinished-banner')).toHaveCount(0);
+  await page.evaluate(() => {
+    players = ['Owen', 'Nora'];
+    if (window.BPGSlice2) BPGSlice2.refresh('home');
+  });
+  await expect(banner).toContainText('Resume unfinished: Five Crowns');
   const before = await page.evaluate(() => (history || []).map((row) => String(row.id)));
   expect(before).toEqual(expect.arrayContaining(['501', '900']));
   await page.locator('#top-nav').getByRole('button', {name: 'Records'}).click();
