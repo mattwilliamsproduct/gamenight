@@ -20252,7 +20252,8 @@ ${isDealer
       : `<div class="hf-h2h-banner"><span class="hf-h2h-banner-round">Round ${currentGame.currentRound} of 4</span>${meld!=null?`<span class="hf-h2h-banner-meld">${meld} to meld</span>`:''}</div>`;
     const cards=totals.map((t)=>{
       const leading=!tied&&t.total===leadMax;
-      const statusText=tied?(t.total===0?'Even · 0':'Tied'):(leading?`Leading +${diff.toLocaleString()}`:`Trailing −${diff.toLocaleString()}`);
+      const statusText=tied?'All square':(leading?'Leading':'Trailing');
+      const deltaText=tied?'Tied':(leading?`+${diff.toLocaleString()}`:`−${diff.toLocaleString()}`);
       const subBadges=t.members.map(m=>activeSubBadgeForPlayer(currentGame, m)).filter(Boolean);
       const avatars=t.members.map(m=>getStreakAvatarHtml(m,'avatar-img hf-h2h-avatar')).join('');
       return `<article class="hf-h2h-card${leading?' is-leader':''}">
@@ -20263,7 +20264,7 @@ ${isDealer
             <div class="hf-h2h-status">${escapeHtml(statusText)}</div>
             ${subBadges.length?`<div class="hf-h2h-subs">${subBadges.join('')}</div>`:''}
           </div>
-          <div class="hf-h2h-score font-mono-num">${t.total.toLocaleString()}</div>
+          <div class="hf-h2h-score font-mono-num">${escapeHtml(deltaText)}</div>
         </div>
       </article>`;
     }).join('');
