@@ -6882,18 +6882,21 @@ html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-c
     flex: 1 1 auto !important;
     max-height: 396px !important;
     grid-template-rows: repeat(4, minmax(62px, 1fr)) !important;
+    align-items: stretch !important;
     gap: 10px !important;
   }
 
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-keypad .score-entry-key {
     height: 100% !important;
     min-height: 62px !important;
+    max-height: none !important;
     font-size: clamp(1.35rem, 2.05vw, 1.8rem) !important;
   }
 
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry #hf-keypad-help {
     flex: 0 0 auto !important;
     display: flex !important;
+    flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: baseline !important;
     gap: 4px 6px !important;
