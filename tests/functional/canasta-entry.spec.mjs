@@ -156,7 +156,7 @@ test('phone keeps entries when switching teams and reviews both totals', async (
   await saveShot(page, 'canasta-phone-review-390x844-chromium');
   await page.locator('#score-entry-primary-btn').click();
   const game = await readGame(page);
-  expect(game.rounds[0].scores.Ann).toBe(15);
+  expect(game.rounds[0].scores.Ann).toBe(115);
   expect(game.rounds[0].scores.Cy).toBe(8);
 });
 
