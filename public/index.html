@@ -18432,13 +18432,17 @@ ${isDealer
     if(booksWrap){
       if(isHF&&_callGameMode==='books-only'){
         const sides=isTeamHF?currentGame.handFoot.sides.map(sideMembersOf):getActivePlayers(currentGame).map(p=>[p]);
-        booksWrap.innerHTML=sides.map((members,idx)=>{
+        if(typeof _callBooksActiveIdx!=='number'||_callBooksActiveIdx>=sides.length) _callBooksActiveIdx=0;
+        const rowsHtml=sides.map((members,idx)=>{
           const label=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
           return `<div class="bp-call-books-row">
-            <label for="call-books-input-${idx}">${escapeHtml(label)} · Basic</label>
-            <input id="call-books-input-${idx}" type="number" inputmode="numeric" placeholder="0" class="bp-sub-input bp-call-books-input" data-side-idx="${idx}">
+            <label class="bp-call-books-label" for="call-books-input-${idx}">${escapeHtml(label)} · Basic</label>
+            <input id="call-books-input-${idx}" type="text" inputmode="none" autocomplete="off" placeholder="0" class="bp-sub-input bp-call-books-input${idx===_callBooksActiveIdx?' is-active':''}" data-side-idx="${idx}" onfocus="selectCallBooksInput(${idx})" onclick="selectCallBooksInput(${idx})" oninput="sanitizeCallBooksInput(this)">
           </div>`;
         }).join('');
+        const padKeys=[['7','7'],['8','8'],['9','9'],['4','4'],['5','5'],['6','6'],['1','1'],['2','2'],['3','3'],['0','0'],['00','00'],['Delete','backspace']];
+        const padHtml=`<div class="bp-call-books-pad" role="group" aria-label="Books points keypad">${padKeys.map(([lbl,val])=>`<button type="button" class="bp-call-books-key${val==='backspace'?' is-subtle':''}" onmousedown="event.preventDefault()" onclick="callBooksPadKey('${val}')">${lbl}</button>`).join('')}</div>`;
+        booksWrap.innerHTML=`${rowsHtml}${padHtml}`;
         booksWrap.classList.remove('hidden');
       } else {
         booksWrap.innerHTML='';
@@ -18447,6 +18451,31 @@ ${isDealer
     }
     const err=document.getElementById('call-game-error');
     if(err){ err.textContent=''; err.classList.add('hidden'); }
+  }
+  let _callBooksActiveIdx=0;
+  function selectCallBooksInput(idx){
+    _callBooksActiveIdx=idx;
+    document.querySelectorAll('#call-game-books-wrap .bp-call-books-input').forEach((el,i)=>{
+      el.classList.toggle('is-active', i===idx);
+    });
+  }
+  function sanitizeCallBooksInput(el){
+    if(!el) return;
+    const clean=String(el.value||'').replace(/[^0-9]/g,'').slice(0,6);
+    if(el.value!==clean) el.value=clean;
+  }
+  function callBooksPadKey(key){
+    const input=document.getElementById(`call-books-input-${_callBooksActiveIdx}`);
+    if(!input) return;
+    let cur=String(input.value||'').replace(/[^0-9]/g,'');
+    if(key==='backspace'){
+      cur=cur.slice(0,-1);
+    } else {
+      if(cur==='0') cur='';
+      cur=(cur+key).slice(0,6);
+    }
+    input.value=cur;
+    selectCallBooksInput(_callBooksActiveIdx);
   }
   function confirmCallGame(){
     if(!currentGame) return;

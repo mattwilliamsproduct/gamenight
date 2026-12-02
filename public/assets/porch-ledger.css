@@ -6729,10 +6729,60 @@ html.porch-ledger.slice2-tv .bp-call-books-wrap {
 
 html.porch-ledger.slice2-tv .bp-call-books-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px;
+  grid-template-columns: minmax(0, 1fr) 116px;
   align-items: center;
   gap: 10px;
   font-weight: 700;
+  color: var(--ledger-ink) !important;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-label {
+  color: var(--ledger-ink) !important;
+  font-size: 0.94rem !important;
+  font-weight: 800 !important;
+  line-height: 1.25;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800 !important;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-input.is-active {
+  background: var(--ledger-teal-deep) !important;
+  border-color: var(--ledger-teal-deep) !important;
+  color: #fffaf3 !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2) !important;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-input.is-active::placeholder {
+  color: rgba(255, 250, 243, 0.6) !important;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-key {
+  min-height: 46px !important;
+  border-radius: 12px !important;
+  border: 1.5px solid #d9c7b0 !important;
+  background: var(--ledger-paper, #fffaf3) !important;
+  color: var(--ledger-ink) !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--ledger-shadow-key, 0 2px 0 rgba(16, 42, 67, 0.08)) !important;
+  cursor: pointer;
+}
+
+html.porch-ledger.slice2-tv .bp-call-books-key.is-subtle {
+  background: #f3e6d4 !important;
+  font-size: 0.98rem !important;
 }
 
 /* Bug 1 fix: keep footer action buttons strictly inside Sub In, Call Game, and Delete Confirm modals */
