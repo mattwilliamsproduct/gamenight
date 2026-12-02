@@ -20232,10 +20232,14 @@ ${isDealer
     const sides=currentGame.handFoot.sides;
     const totals=sides.map(side=>{
       const members=Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
+      const fullLabel=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
+      const initials=members.map(m=>String(m||'').trim().charAt(0).toUpperCase()).filter(Boolean).join('');
+      const displayLabel=members.length>=3&&initials?`Team ${initials}`:fullLabel;
       return {
         side,
         members,
-        label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
+        label:displayLabel,
+        fullLabel,
         total:Number(currentGame.totals?.[members[0]]??0)
       };
     });
@@ -20255,7 +20259,7 @@ ${isDealer
         <div class="hf-h2h-top">
           <div class="hf-h2h-avatars">${avatars}</div>
           <div class="hf-h2h-id">
-            <div class="hf-h2h-names">${escapeHtml(t.label)}</div>
+            <div class="hf-h2h-names" title="${escapeHtml(t.fullLabel||t.label)}">${escapeHtml(t.label)}</div>
             <div class="hf-h2h-status">${escapeHtml(statusText)}</div>
             ${subBadges.length?`<div class="hf-h2h-subs">${subBadges.join('')}</div>`:''}
           </div>
