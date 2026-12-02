@@ -28,7 +28,7 @@ test('a 2-player Hand and Foot match scores four rounds, survives reload, and la
 
   await playRound(page, [
     {basic:'1600', count:'450', got22:true, cardsLeft:'95'},
-    {basic:'0', count:'-40', cardsLeft:'10'}
+    {basic:'0', count:'-150', wentOut:true}
   ]);
   let game=await readGame(page);
   expect(game.rounds).toHaveLength(1);
@@ -55,15 +55,15 @@ test('a 2-player Hand and Foot match scores four rounds, survives reload, and la
 
   await playRound(page, [
     {basic:'1600', count:'450', got22:true, cardsLeft:'95'},
-    {basic:'0', count:'-40', cardsLeft:'10'}
+    {basic:'0', count:'-150', wentOut:true}
   ]);
   await playRound(page, [
     {basic:'1600', count:'450', got22:true, cardsLeft:'95'},
-    {basic:'0', count:'-40', cardsLeft:'10'}
+    {basic:'0', count:'-150', wentOut:true}
   ]);
   await playRound(page, [
     {basic:'1600', count:'450', got22:true, cardsLeft:'95'},
-    {basic:'0', count:'-40', cardsLeft:'10'}
+    {basic:'0', count:'-150', wentOut:true}
   ]);
   game=await readGame(page);
   expect(game.rounds).toHaveLength(4);
@@ -129,7 +129,7 @@ test('four-player Canasta preserves team scores through reload and credits both 
   expect(setup.note).toMatch(/Two pairs/);
   await playRound(page, [
     {basic:'1600', count:'450', got22:true, cardsLeft:'95'},
-    {basic:'300', count:'0', cardsLeft:'20'}
+    {basic:'200', count:'0', wentOut:true, cardsLeft:'20'}
   ]);
   let game=await readGame(page);
   expect(game.handFoot.sides.map(side=>side.key)).toEqual(['Ann & Bo','Cy & Dee']);
@@ -144,9 +144,9 @@ test('four-player Canasta preserves team scores through reload and credits both 
   game=await readGame(page);
   expect(game.rounds[0].handFootParts.Bo.basic).toBe(1600);
   expect(game.currentRound).toBe(2);
-  await playRound(page, [{basic:'0', count:'0', cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
-  await playRound(page, [{basic:'100', count:'0', cardsLeft:'0'}, {basic:'0', count:'10', cardsLeft:'0'}]);
-  await playRound(page, [{basic:'0', count:'0', cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
+  await playRound(page, [{basic:'0', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
+  await playRound(page, [{basic:'100', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'10', cardsLeft:'0'}]);
+  await playRound(page, [{basic:'0', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
   await expect(page.locator('#game-over-section')).toBeVisible();
   await endMatch(page);
   await expect(page.locator('#victory-names')).toContainText('Ann');

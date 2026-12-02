@@ -104,17 +104,27 @@ function normalizeBasic(raw){
   };
 }
 
-async function pressTokens(page, value){
+async function typeFieldDigits(page, value){
+  const digits=String(value==null?'0':value).trim().split('');
   await page.evaluate(list=>{
-    list.forEach(token=>token==='next'?scoreEntryNext():scoreEntryKey(token));
-  }, tokensFor([value]));
+    list.forEach(token=>scoreEntryKey(token));
+    handFootConfirmCurrent();
+  }, digits);
 }
 
 export async function typeRound(page, sides){
+  const meta=await page.evaluate(()=>{
+    const list=scoreEntryModalState?.tablePlayers||[];
+    const cur=Math.max(0, list.indexOf(scoreEntryModalState?.activePlayer));
+    return {cur, total:list.length};
+  });
+  let idx=meta.cur;
   for(const raw of sides){
     const side=normalizeBasic(raw);
-    await pressTokens(page, side.basic);
-    await pressTokens(page, side.count);
+    await page.evaluate(i=>handFootSelectField(i, 'basic'), idx);
+    await typeFieldDigits(page, side.basic);
+    await page.evaluate(i=>handFootSelectField(i, 'count'), idx);
+    await typeFieldDigits(page, side.count);
     const card=page.locator('#score-entry-modal .hf-team-card.is-active');
     if(side.got22Players){
       for(const name of side.got22Players){
@@ -123,12 +133,19 @@ export async function typeRound(page, sides){
     } else if(side.got22){
       await card.locator('input[data-check="got22"]').first().click();
     }
+    const locksCardsLeft=await page.evaluate(i=>{
+      const key=scoreEntryModalState?.tablePlayers?.[i];
+      return typeof handFootLocksCardsLeft==='function'?handFootLocksCardsLeft(key):true;
+    }, idx);
     if(side.wentOut){
       await card.locator('input[data-check="wentOut"]').click();
-      await page.evaluate(()=>scoreEntryNext());
-    } else {
-      await pressTokens(page, side.cardsLeft);
     }
+    if(!(side.wentOut&&locksCardsLeft)){
+      await page.evaluate(i=>handFootSelectField(i, 'cardsLeft'), idx);
+      await typeFieldDigits(page, side.cardsLeft);
+    }
+    idx=(idx+1)%Math.max(1, meta.total);
+    await page.evaluate(i=>handFootShowSide(i), idx);
   }
 }
 
@@ -169,7 +186,7 @@ export async function readHistory(page){
   return page.evaluate(()=>JSON.parse(localStorage.getItem('gn_history')||'[]'));
 }
 
-const HIGH={basic:'1600', count:'450', got22:true, cardsLeft:'0'};
+const HIGH={basic:'1500', count:'450', got22:true, wentOut:true, cardsLeft:'0'};
 const LOW={basic:'0', count:'-40', cardsLeft:'10'};
 const DIRTY={basic:'300', count:'0', cardsLeft:'20'};
 

@@ -184,7 +184,7 @@ test('a real Canasta score entry toasts the team that passed the leader', async 
   await openScoreEntry(page);
   await typeRound(page, [
     {basic: '0', count: '0', cardsLeft: '0'},
-    {basic: '2800', count: '0', cardsLeft: '0'}
+    {basic: '2800', count: '0', wentOut: true, cardsLeft: '0'}
   ]);
   await submitEntry(page);
   const toast = page.locator('#toast-container .toast');

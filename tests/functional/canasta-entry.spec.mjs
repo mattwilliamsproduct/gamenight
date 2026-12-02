@@ -58,7 +58,8 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('#hf-keypad-help')).toBeVisible();
   await expect(page.locator('#hf-keypad-help')).toContainText('Red 3s, clean, dirty, and sevens.');
   await expect(page.locator('.hf-team-card .hf-help')).toHaveCount(0);
-  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
+  await expect(page.locator('#score-entry-zero-note')).toContainText(/Went out/);
   await saveShot(page, 'canasta-empty-1024x768-chromium');
 
   await press(page, '1600');
@@ -82,13 +83,14 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await page.locator('.hf-team-card.is-active .hf-total').click();
   await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toBeHidden();
   await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('1660');
-  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
   await saveShot(page, 'canasta-partial-1024x768-chromium');
 
-  // In 2v2 team Canasta, checking Went out never disables or wipes Cards left (partners still hold cards).
+  // In 2v2 team Canasta, checking Went out enables Submit and never disables or wipes Cards left (partners still hold cards).
   await page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]').click();
   await press(page, '12');
   await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await expect(page.locator('.hf-confirm')).toHaveCount(0);
   await expect(page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]')).toBeChecked();
   await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
@@ -105,12 +107,14 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
 test('soft-confirm zeros allows submitting blank Canasta fields with 1-tap confirm', async ({page}) => {
   await page.setViewportSize({width: 1024, height: 768});
   await openCanasta(page, ['Ann', 'Bo']);
-  // Submit is never hard-blocked on blank fields.
-  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
+  // Submit requires Went out first, then is never hard-blocked on blank numeric fields.
+  await expect(page.locator('#score-entry-primary-btn')).toBeDisabled();
   await press(page, '500');
+  await page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]').click();
+  await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('#hf-zero-confirm')).toBeVisible();
-  await expect(page.locator('#hf-zero-confirm')).toContainText(/Ann \(Count, Cards left\)/);
+  await expect(page.locator('#hf-zero-confirm')).toContainText(/Ann \(Count\)/);
   await expect(page.locator('#hf-zero-confirm')).toContainText(/Bo \(Basic, Count, Cards left\)/);
   // Go back dismisses the soft-confirm without submitting.
   await page.locator('#hf-zero-confirm-cancel').click();
@@ -121,7 +125,7 @@ test('soft-confirm zeros allows submitting blank Canasta fields with 1-tap confi
   await page.locator('#hf-zero-confirm-ok').click();
   await expect(page.locator('#score-entry-modal')).toBeHidden();
   const game = await readGame(page);
-  expect(game.rounds[0].scores.Ann).toBe(500);
+  expect(game.rounds[0].scores.Ann).toBe(600);
   expect(game.rounds[0].scores.Bo).toBe(0);
   expect(game.rounds[0].handFootParts.Ann.cardsLeft).toBe(0);
   expect(game.rounds[0].handFootParts.Bo.basic).toBe(0);
@@ -143,6 +147,7 @@ test('phone keeps entries when switching teams and reviews both totals', async (
   await press(page, '0');  // Team 2 Cards left = 0 -> Team 1 Count
   await press(page, '0');  // Team 1 Count = 0 -> Team 2 Count
   await press(page, '0');  // Team 2 Count = 0
+  await page.locator('.hf-team-card.is-phone-current input[data-check="wentOut"]').click();
   await expect(page.locator('#score-entry-primary-btn')).toHaveText('Review');
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('.hf-review')).toContainText('Ann');
@@ -399,6 +404,7 @@ test('WebKit and phone shots match the Chromium entry states', async () => {
   await press(page, '0');  // Team 2 Cards left
   await press(page, '0');  // Team 1 Count
   await press(page, '0');  // Team 2 Count
+  await page.locator('.hf-team-card.is-phone-current input[data-check="wentOut"]').click();
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('.hf-review')).toBeVisible();
   await saveShot(page, 'canasta-phone-review-390x844-webkit');

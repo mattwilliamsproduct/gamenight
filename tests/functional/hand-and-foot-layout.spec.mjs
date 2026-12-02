@@ -211,16 +211,16 @@ test('phone and iPad Hand and Foot entry and scorecard stay tappable and fully v
     if(viewport.name==='ipad'){
       await page.screenshot({path:`${MEDIA_DIR}/${viewport.entry}`, fullPage:false});
     }
-    await typeRound(page, [{basic:'300', count:'0', cardsLeft:'20'}]);
+    await typeRound(page, [{basic:'200', count:'0', wentOut:true, cardsLeft:'20'}]);
     await submitEntry(page);
     await page.waitForFunction(()=>{
       const game=JSON.parse(localStorage.getItem('gn_current')||'null');
       return game && game.rounds && game.rounds.length===1 && game.rounds[0].scores.Ann===2055;
     });
 
-    await playRound(page, [{basic:'0', count:'0', cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
-    await playRound(page, [{basic:'100', count:'0', cardsLeft:'0'}, {basic:'0', count:'10', cardsLeft:'0'}]);
-    await playRound(page, [{basic:'0', count:'0', cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
+    await playRound(page, [{basic:'0', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
+    await playRound(page, [{basic:'100', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'10', cardsLeft:'0'}]);
+    await playRound(page, [{basic:'0', count:'0', wentOut:true, cardsLeft:'0'}, {basic:'0', count:'0', cardsLeft:'0'}]);
     await expect(page.locator('#scorecard-body .score-cell-input').first()).toHaveValue('2055');
     const card=await scorecardProblems(page);
     expect(card.problems, `${viewport.name} scorecard ${JSON.stringify(card.headers)}`).toEqual([]);
@@ -569,11 +569,11 @@ test('six-player Canasta 2 teams of 3 stays tappable and unclipped on iPad lands
       const active = await activeRowProblems(page);
       expect(active, `${viewport.name} 2x3 active row`).toEqual([]);
     }
-    await typeRound(page, [{basic: '300', count: '0', cardsLeft: '20'}]);
+    await typeRound(page, [{basic: '200', count: '0', wentOut: true, cardsLeft: '20'}]);
     await submitEntry(page);
-    await playRound(page, [{basic: '0', count: '0', cardsLeft: '0'}, {basic: '0', count: '0', cardsLeft: '0'}]);
-    await playRound(page, [{basic: '100', count: '0', cardsLeft: '0'}, {basic: '0', count: '10', cardsLeft: '0'}]);
-    await playRound(page, [{basic: '0', count: '0', cardsLeft: '0'}, {basic: '0', count: '0', cardsLeft: '0'}]);
+    await playRound(page, [{basic: '0', count: '0', wentOut: true, cardsLeft: '0'}, {basic: '0', count: '0', cardsLeft: '0'}]);
+    await playRound(page, [{basic: '100', count: '0', wentOut: true, cardsLeft: '0'}, {basic: '0', count: '10', cardsLeft: '0'}]);
+    await playRound(page, [{basic: '0', count: '0', wentOut: true, cardsLeft: '0'}, {basic: '0', count: '0', cardsLeft: '0'}]);
     const card = await scorecardProblems(page);
     expect(card.problems, `${viewport.name} 2x3 scorecard ${JSON.stringify(card.headers)}`).toEqual([]);
   }

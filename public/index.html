@@ -20330,9 +20330,16 @@ ${isDealer
     const locks=handFootLocksCardsLeft(side);
     return (locks&&!!entry.wentOut)||!!entry.confirmed.cardsLeft;
   }
+  function handFootHasWentOut(){
+    const sides=scoreEntryModalState?.tablePlayers||[];
+    if(!sides.length) return false;
+    const isBasic=sides.some(side=>scoreEntryModalState.values?.[side]?.shape==='basic');
+    if(!isBasic) return true;
+    return sides.some(side=>!!scoreEntryModalState.values?.[side]?.wentOut);
+  }
   function handFootAllReady(){
     const sides=scoreEntryModalState?.tablePlayers||[];
-    return sides.length>0&&sides.every(side=>handFootSideReady(scoreEntryModalState.values?.[side], side));
+    return sides.length>0&&handFootHasWentOut()&&sides.every(side=>handFootSideReady(scoreEntryModalState.values?.[side], side));
   }
   function handFootParseTyped(raw){
     if(raw===''||raw==null||raw==='-') return null;
@@ -20946,10 +20953,11 @@ ${isDealer
       progress.textContent=`${entered} of ${players.length} ${noun}`;
       const phone=handFootIsPhone();
       const savedLocked=players.some(p=>scoreEntryModalState.values[p]?.shape==='saved'&&scoreEntryModalState.values[p]?.edit!=='total');
-      const ready=entered===players.length&&players.length>0;
+      const hasWentOut=handFootHasWentOut();
+      const ready=entered===players.length&&players.length>0&&hasWentOut;
       const submit=document.getElementById('score-entry-primary-btn');
       if(submit){
-        submit.disabled=savedLocked;
+        submit.disabled=savedLocked||!hasWentOut;
         submit.classList.toggle('is-waiting', !ready&&!savedLocked);
         submit.textContent=(phone&&!scoreEntryModalState.phoneReview)? 'Review' : mode.primary;
       }
@@ -20962,7 +20970,7 @@ ${isDealer
       if(note) note.textContent=handFootSelectionCaption();
       const zeroNote=document.getElementById('score-entry-zero-note');
       if(zeroNote){
-        const prompt=ready?'':handFootReadinessPrompt();
+        const prompt=!hasWentOut?'Check Went out for who ended the round.':(ready?'':handFootReadinessPrompt());
         zeroNote.textContent=prompt;
         zeroNote.classList.toggle('hidden', !prompt);
       }
@@ -22318,6 +22326,10 @@ ${isDealer
     const players=scoreEntryModalState.tablePlayers||scoreEntryModalState.players;
     const roundNumber=currentGame.currentRound;
     if(mode.kind==='hand-foot'){
+      if(!handFootHasWentOut()){
+        showScoreEntryError('Check Went out for who ended the round.');
+        return false;
+      }
       const blanks=handFootBlankSummary();
       if(blanks.length){
         scoreEntryModalState.softConfirmZeros=blanks;
@@ -22404,6 +22416,10 @@ ${isDealer
       return;
     }
     if(scoreEntryModalState.mode?.kind==='hand-foot'&&handFootIsPhone()&&!scoreEntryModalState.phoneReview){
+      if(!handFootHasWentOut()){
+        showScoreEntryError('Check Went out for who ended the round.');
+        return;
+      }
       const blanks=handFootBlankSummary();
       if(blanks.length){
         scoreEntryModalState.softConfirmZeros=blanks;
