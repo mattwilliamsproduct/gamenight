@@ -188,7 +188,7 @@
   }
 
   function basicCardsLeft(parts) {
-    if (flagOn(parts && parts.wentOut)) return 0;
+    if (flagOn(parts && parts.wentOut) && !flagOn(parts && parts.teamMode)) return 0;
     const parsed = acceptCardsLeft(parts && parts.cardsLeft);
     return parsed.ok ? parsed.value : 0;
   }
@@ -201,7 +201,8 @@
     return basic + count + got + out - basicCardsLeft(parts);
   }
 
-  // At most one side goes out. That side's cards left is 0.
+  // At most one side goes out. In singles, that player's cards left is 0.
+  // In team Canasta (2v2 / 3v3), partners still hold cards so cards left stays preserved.
   function settleBasicRound(bySide) {
     const keys = Object.keys(bySide || {});
     let winner = null;
@@ -217,8 +218,10 @@
       const raw = Object.assign({}, bySide[key]);
       if (usesBasicCount(raw) || Object.prototype.hasOwnProperty.call(raw, 'wentOut') || Object.prototype.hasOwnProperty.call(raw, 'basic')) {
         const on = winner === key;
+        const isTeam = flagOn(raw.teamMode) || String(key || '').indexOf(' & ') !== -1;
         raw.wentOut = on;
-        if (on) raw.cardsLeft = 0;
+        if (isTeam) raw.teamMode = true;
+        if (on && !isTeam) raw.cardsLeft = 0;
       }
       next[key] = raw;
     });
@@ -369,15 +372,17 @@
     const parts = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     if (usesBasicCount(parts)) {
       const went = flagOn(parts.wentOut);
-      const left = acceptCardsLeft(went ? 0 : parts.cardsLeft);
+      const isTeam = flagOn(parts.teamMode);
+      const left = acceptCardsLeft(went && !isTeam ? 0 : parts.cardsLeft);
       const players22 = cleanGot22Players(parts.got22Players);
       const storedBasic = {
         basic: parsePart(parts.basic, false),
         count: parsePart(parts.count, false),
         got22: players22 !== null ? players22.length > 0 : flagOn(parts.got22),
         wentOut: went,
-        cardsLeft: went ? 0 : (left.ok ? left.value : 0)
+        cardsLeft: went && !isTeam ? 0 : (left.ok ? left.value : 0)
       };
+      if (isTeam) storedBasic.teamMode = true;
       if (players22 !== null) storedBasic.got22Players = players22;
       storedBasic.roundScore = basicCountScore(storedBasic);
       return storedBasic;
@@ -451,9 +456,10 @@
       const raw = (bySide || {})[side.key];
       if (!raw) return;
       const members = Array.isArray(side.members) && side.members.length ? side.members : [side.key];
+      const payload = members.length > 1 ? Object.assign({}, raw, { teamMode: true }) : raw;
       members.forEach(function (name) {
         if (!name) return;
-        const stored = persistSideParts(raw);
+        const stored = persistSideParts(payload);
         handFootParts[name] = stored;
         scores[name] = stored.roundScore;
       });

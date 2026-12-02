@@ -83,33 +83,21 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await saveShot(page, 'canasta-partial-1024x768-chromium');
 
+  // In 2v2 team Canasta, checking Went out never disables or wipes Cards left (partners still hold cards).
   await page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]').click();
   await press(page, '12');
   await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toContainText('12 cards left');
-  await page.locator('#hf-confirm-cancel').click();
-  await expect(page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]')).not.toBeChecked();
+  await expect(page.locator('.hf-confirm')).toHaveCount(0);
+  await expect(page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]')).toBeChecked();
+  await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
   await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('12');
 
   await page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]').click();
   await expect(page.locator('.hf-confirm')).toHaveCount(0);
-  await expect(page.locator('.hf-team-card').first().locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
-  await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toContainText('moves off');
-  const confirmPaint = await page.locator('#hf-confirm-ok').evaluate((el) => {
-    const style = getComputedStyle(el);
-    return {color: style.color, background: style.backgroundColor};
-  });
-  expect(confirmPaint.color).toBe('rgb(255, 255, 255)');
-  expect(confirmPaint.background).toBe('rgb(20, 92, 50)');
-  await saveShot(page, 'canasta-went-out-confirm-1024x768-chromium');
-  await page.locator('#hf-confirm-cancel').click();
   await expect(page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]')).toBeChecked();
+  await expect(page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]')).not.toBeChecked();
+  await expect(page.locator('.hf-team-card').first().locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
   await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('12');
-  await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
-  await page.locator('#hf-confirm-ok').click();
-  await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
-  await expect(page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]')).not.toBeChecked();
 });
 
 test('soft-confirm zeros allows submitting blank Canasta fields with 1-tap confirm', async ({page}) => {
@@ -431,42 +419,39 @@ test('Cards left stays editable/deletable and Went out never deadlocks across te
   await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
   await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
 
-  // Trigger Went out confirm banner on Team 2, then select Team 1's Cards left and press Delete + type 5.
+  // In 3v3 team Canasta, checking Went out never disables or clears Cards left (partners still have cards in hand).
   await card2.locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toBeVisible();
-  await card1.locator('.hf-num[data-field="cardsLeft"]').click();
   await expect(page.locator('.hf-confirm')).toHaveCount(0);
+  await expect(card2.locator('input[data-check="wentOut"]')).toBeChecked();
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
+
+  // Team 1 can delete and re-enter Cards left cleanly.
+  await card1.locator('.hf-num[data-field="cardsLeft"]').click();
   await page.locator('#score-entry-delete-key').click();
   await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('');
   await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
   await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('5');
 
-  // Confirm moving Went out onto Team 2 -> zeroes Team 2 Cards left, keeps Team 1 editable.
-  await card2.locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toBeVisible();
-  await page.locator('#hf-confirm-ok').click();
-  await expect(card2.locator('input[data-check="wentOut"]')).toBeChecked();
-  await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeDisabled();
-  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
-
-  // Move Went out from Team 2 to Team 1 -> mutually exclusive, zeroes Team 1 and unlocks Team 2 Cards left.
+  // Move Went out from Team 2 to Team 1 -> mutually exclusive, keeps both teams' Cards left enabled and intact.
   await card1.locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toContainText('moves off');
-  await page.locator('#hf-confirm-ok').click();
   await expect(card1.locator('input[data-check="wentOut"]')).toBeChecked();
   await expect(card2.locator('input[data-check="wentOut"]')).not.toBeChecked();
-  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('5');
   await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
-  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('');
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('3');
 
-  // Team 2 can immediately type Cards left and submit cleanly.
+  // Team 2 updates Cards left to 15 and submits cleanly; Team 1 keeps its 5 Cards left subtracted.
   await card2.locator('.hf-num[data-field="cardsLeft"]').click();
+  await page.locator('#score-entry-delete-key').click();
   await press(page, '15');
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await submitEntry(page);
   const game = await readGame(page);
   expect(game.rounds[0].handFootParts.Nora.wentOut).toBe(true);
-  expect(game.rounds[0].handFootParts.Nora.cardsLeft).toBe(0);
+  expect(game.rounds[0].handFootParts.Nora.cardsLeft).toBe(5);
+  expect(game.rounds[0].scores.Nora).toBe(100);
   expect(game.rounds[0].handFootParts.Priya.wentOut).toBe(false);
   expect(game.rounds[0].handFootParts.Priya.cardsLeft).toBe(15);
 });
@@ -505,6 +490,7 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await card2.locator('.hf-num[data-field="basic"]').click();
   await press(page, '300');
   await press(page, '50');
+  await press(page, '0');
   await card2.locator('input[data-check="wentOut"]').click();
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await page.locator('#score-entry-primary-btn').click();

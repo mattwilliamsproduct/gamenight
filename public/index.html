@@ -10833,7 +10833,7 @@ button.dealer-name-indicator .dealer-player-label {
             <dl class="hf-guide-list">
               <div><dt>Basic</dt><dd>Red 3s, clean &amp; dirty canastas, and sevens.</dd></div>
               <div><dt>Count</dt><dd>Card points melded before subtracting cards left.</dd></div>
-              <div><dt>Cards left</dt><dd>Points still in hand — subtracted from Count (0 if you went out).</dd></div>
+              <div><dt>Cards left</dt><dd>Points still in hand — subtracted from Count (in teams, partners' remaining cards still count).</dd></div>
               <div><dt>Got the 22</dt><dd>+100 bonus for each player who drew the 22.</dd></div>
               <div><dt>Went out</dt><dd>+100 bonus for the team that ended the round.</dd></div>
             </dl>
@@ -20314,35 +20314,46 @@ ${isDealer
     if(totals[side]!=null) return totals[side];
     return 0;
   }
-  function handFootSideReady(entry){
+  function handFootLocksCardsLeft(side){
+    if(side!=null){
+      const members=handFootMembersOf(currentGame, side);
+      if(members.length>1) return false;
+      if(members.length===1&&currentGame?.handFoot?.format!=='teams') return true;
+    }
+    return currentGame?.handFoot?.format!=='teams';
+  }
+  function handFootSideReady(entry, side){
     if(!entry) return false;
     if(entry.shape==='saved') return entry.edit==='total'&&!!entry.totalConfirmed&&entry.total!==''&&entry.total!=='-';
     if(entry.shape!=='basic'||!entry.confirmed) return false;
     if(!entry.confirmed.basic||!entry.confirmed.count) return false;
-    return !!entry.wentOut||!!entry.confirmed.cardsLeft;
+    const locks=handFootLocksCardsLeft(side);
+    return (locks&&!!entry.wentOut)||!!entry.confirmed.cardsLeft;
   }
   function handFootAllReady(){
     const sides=scoreEntryModalState?.tablePlayers||[];
-    return sides.length>0&&sides.every(side=>handFootSideReady(scoreEntryModalState.values?.[side]));
+    return sides.length>0&&sides.every(side=>handFootSideReady(scoreEntryModalState.values?.[side], side));
   }
   function handFootParseTyped(raw){
     if(raw===''||raw==null||raw==='-') return null;
     const n=parseInt(raw, 10);
     return Number.isFinite(n)?n:null;
   }
-  function handFootLiveMath(entry){
+  function handFootLiveMath(entry, side){
     if(!entry||entry.shape!=='basic') return null;
+    const locks=handFootLocksCardsLeft(side);
+    const lockedOut=locks&&!!entry.wentOut;
     const basic=handFootParseTyped(entry.basic);
     const count=handFootParseTyped(entry.count);
-    const left=entry.wentOut?0:handFootParseTyped(entry.cardsLeft);
+    const left=lockedOut?0:handFootParseTyped(entry.cardsLeft);
     const gotCount=handFootGot22CountOf(entry);
     const got=gotCount*100;
     const out=entry.wentOut?100:0;
-    const ready=handFootSideReady(entry);
-    const any=basic!=null||count!=null||(!entry.wentOut&&left!=null)||gotCount>0||entry.wentOut;
+    const ready=handFootSideReady(entry, side);
+    const any=basic!=null||count!=null||(!lockedOut&&left!=null)||gotCount>0||entry.wentOut;
     const soFar=any?(basic||0)+(count||0)+got+out-(left||0):null;
-    const total=ready?(basic||0)+(count||0)+got+out-(entry.wentOut?0:(left||0)):null;
-    return {basic, count, left, got, gotCount, out, ready, soFar, total};
+    const total=ready?(basic||0)+(count||0)+got+out-(lockedOut?0:(left||0)):null;
+    return {basic, count, left, got, gotCount, out, lockedOut, ready, soFar, total};
   }
   function handFootLiveLine(math){
     if(!math) return '';
@@ -20352,7 +20363,7 @@ ${isDealer
     if(math.got) plus.push(math.gotCount>1?`Got the 22 (${math.gotCount}) ${math.got}`:`Got the 22 ${math.got}`);
     if(math.out) plus.push(`Went out ${math.out}`);
     let body=plus.join(' + ');
-    if(!math.out&&math.left!=null){
+    if(!math.lockedOut&&math.left!=null){
       const cards=`Cards left ${math.left}`;
       body=body?`${body} − ${cards}`:cards;
     }
@@ -20366,10 +20377,11 @@ ${isDealer
     sides.forEach(side=>{
       const e=state.values?.[side];
       if(!e||e.shape!=='basic') return;
+      const lockedOut=handFootLocksCardsLeft(side)&&!!e.wentOut;
       const missing=[];
       if(handFootParseTyped(e.basic)==null) missing.push('Basic');
       if(handFootParseTyped(e.count)==null) missing.push('Count');
-      if(!e.wentOut&&handFootParseTyped(e.cardsLeft)==null) missing.push('Cards left');
+      if(!lockedOut&&handFootParseTyped(e.cardsLeft)==null) missing.push('Cards left');
       if(missing.length) items.push({side, label:handFootSideLabel(side), fields:missing});
     });
     return items;
@@ -20380,10 +20392,11 @@ ${isDealer
     (state.tablePlayers||[]).forEach(side=>{
       const e=state.values?.[side];
       if(!e||e.shape!=='basic') return;
+      const lockedOut=handFootLocksCardsLeft(side)&&!!e.wentOut;
       if(!e.confirmed) e.confirmed={basic:false,count:false,cardsLeft:false};
       if(handFootParseTyped(e.basic)==null){ e.basic='0'; e.confirmed.basic=true; }
       if(handFootParseTyped(e.count)==null){ e.count='0'; e.confirmed.count=true; }
-      if(!e.wentOut&&handFootParseTyped(e.cardsLeft)==null){ e.cardsLeft='0'; e.confirmed.cardsLeft=true; }
+      if(!lockedOut&&handFootParseTyped(e.cardsLeft)==null){ e.cardsLeft='0'; e.confirmed.cardsLeft=true; }
     });
   }
   function handFootConfirmZeroSubmit(){
@@ -21430,8 +21443,8 @@ ${isDealer
     renderHandFootScoreEntryRows();
   }
 
-  function handFootFieldHtml(idx, field, label, help, entry, active){
-    const went=field==='cardsLeft'&&entry.wentOut;
+  function handFootFieldHtml(idx, field, label, help, entry, active, locksCardsLeft){
+    const went=field==='cardsLeft'&&entry.wentOut&&locksCardsLeft!==false;
     const raw=entry[field];
     const blank=!went&&(raw===''||raw==null);
     const shown=went?'—':(blank?'':escapeHtml(String(raw)));
@@ -21446,9 +21459,10 @@ ${isDealer
     const active=side===scoreEntryModalState.activePlayer;
     const phone=idx===(scoreEntryModalState.phoneIndex||0);
     const members=handFootMembersOf(currentGame, side);
+    const locksCardsLeft=handFootLocksCardsLeft(side);
     const got22List=handFootGot22PlayersOf(entry, members);
     const got22Count=handFootGot22CountOf(entry);
-    const math=handFootLiveMath(entry);
+    const math=handFootLiveMath(entry, side);
     const ready=!!math?.ready;
     const line=handFootLiveLine(math);
     const blank=!line;
@@ -21490,7 +21504,7 @@ ${isDealer
           ${handFootFieldHtml(idx,'basic','Basic','',entry,active&&scoreEntryModalState.activeField==='basic')}
           ${handFootFieldHtml(idx,'count','Count','',entry,active&&scoreEntryModalState.activeField==='count')}
         </div>
-        ${handFootFieldHtml(idx,'cardsLeft','Cards left','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
+        ${handFootFieldHtml(idx,'cardsLeft','Cards left','',entry,active&&scoreEntryModalState.activeField==='cardsLeft',locksCardsLeft)}
       </div>
       <div class="hf-zone hf-zone-bonuses">
         ${got22Block}
@@ -21628,7 +21642,7 @@ ${isDealer
       return;
     }
     if(entry.shape!=='basic'||!entry.confirmed) return;
-    if(field==='cardsLeft'&&entry.wentOut) return;
+    if(field==='cardsLeft'&&entry.wentOut&&handFootLocksCardsLeft(state.activePlayer)) return;
     const raw=entry[field];
     if(raw!==''&&raw!=null&&raw!=='-') entry.confirmed[field]=true;
   }
@@ -21672,18 +21686,23 @@ ${isDealer
     sides.forEach(side=>{
       const entry=scoreEntryModalState.values[side];
       if(!entry||entry.shape!=='basic') return;
+      const locks=handFootLocksCardsLeft(side);
       if(side===key){
         entry.wentOut=true;
-        entry.cardsLeft='0';
-        entry.confirmed.cardsLeft=true;
+        if(locks){
+          entry.cardsLeft='0';
+          entry.confirmed.cardsLeft=true;
+        }
       }else if(entry.wentOut){
         entry.wentOut=false;
-        entry.cardsLeft='';
-        entry.confirmed.cardsLeft=false;
+        if(locks){
+          entry.cardsLeft='';
+          entry.confirmed.cardsLeft=false;
+        }
       }
     });
     scoreEntryModalState.wentOutConfirm=null;
-    if(scoreEntryModalState.activePlayer===key&&scoreEntryModalState.activeField==='cardsLeft') scoreEntryModalState.activeField='count';
+    if(handFootLocksCardsLeft(key)&&scoreEntryModalState.activePlayer===key&&scoreEntryModalState.activeField==='cardsLeft') scoreEntryModalState.activeField='count';
   }
   function handFootCheckClick(event, idx, kind, playerName){
     if(event){ event.preventDefault(); event.stopPropagation(); }
@@ -21693,6 +21712,7 @@ ${isDealer
     const entry=scoreEntryModalState.values[key];
     if(!entry||entry.shape!=='basic') return;
     const members=handFootMembersOf(currentGame, key);
+    const locks=handFootLocksCardsLeft(key);
     scoreEntryModalState.wentOutConfirm=null;
     scoreEntryModalState.softConfirmZeros=null;
     handFootShowSide(idx);
@@ -21709,19 +21729,23 @@ ${isDealer
     }
     if(entry.wentOut){
       entry.wentOut=false;
-      entry.cardsLeft='';
-      entry.confirmed.cardsLeft=false;
-      scoreEntryModalState.activeField='cardsLeft';
+      if(locks){
+        entry.cardsLeft='';
+        entry.confirmed.cardsLeft=false;
+        scoreEntryModalState.activeField='cardsLeft';
+      }
       renderHandFootScoreEntryRows();
       return;
     }
-    const raw=entry.cardsLeft;
-    const amount=raw!==''&&raw!=null&&raw!=='-'&&raw!=='0'?parseInt(raw,10):0;
-    if(Number.isFinite(amount)&&amount>0){
-      const holder=sides.find(side=>side!==key&&scoreEntryModalState.values[side]?.wentOut)||null;
-      scoreEntryModalState.wentOutConfirm={to:key, from:holder, cardsLeft:amount};
-      renderHandFootScoreEntryRows();
-      return;
+    if(locks){
+      const raw=entry.cardsLeft;
+      const amount=raw!==''&&raw!=null&&raw!=='-'&&raw!=='0'?parseInt(raw,10):0;
+      if(Number.isFinite(amount)&&amount>0){
+        const holder=sides.find(side=>side!==key&&scoreEntryModalState.values[side]?.wentOut)||null;
+        scoreEntryModalState.wentOutConfirm={to:key, from:holder, cardsLeft:amount};
+        renderHandFootScoreEntryRows();
+        return;
+      }
     }
     handFootApplyWentOut(key);
     renderHandFootScoreEntryRows();
@@ -22577,7 +22601,7 @@ ${isDealer
       const columns=getHandFootColumns(currentGame);
       const drafts=ensureCurrentScoreDrafts();
       const bySide={};
-      columns.forEach(p=>{ bySide[p]=handFootPartsFromModal(drafts[p]); });
+      columns.forEach(p=>{ bySide[p]=handFootPartsFromModal(drafts[p], p); });
       const api=handFootApi();
       const settled=api&&api.settleBasicRound?api.settleBasicRound(bySide):bySide;
       const built=api?api.persistTeamRound(currentGame.currentRound, settled, currentGame.handFoot?.sides||[]):{scores:{}, handFootParts:{}};
@@ -22636,16 +22660,18 @@ ${isDealer
     setTimeout(()=>isSubmitting=false,500);
   }
 
-  function handFootPartsFromModal(raw){
+  function handFootPartsFromModal(raw, side){
     if(raw&&raw.shape==='saved') return {shape:'saved-total', total:parseInt(raw.total,10), prior:raw.prior||null};
     const players22=Array.isArray(raw?.got22Players)?[...new Set(raw.got22Players.filter(Boolean))]:null;
+    const locks=handFootLocksCardsLeft(side);
     const out={
       basic:raw?.basic??'',
       count:raw?.count??'',
       got22:players22!==null?players22.length>0:!!raw?.got22,
       wentOut:!!raw?.wentOut,
-      cardsLeft:raw?.wentOut?0:(raw?.cardsLeft??'')
+      cardsLeft:(raw?.wentOut&&locks)?0:(raw?.cardsLeft??'')
     };
+    if(!locks) out.teamMode=true;
     if(players22!==null) out.got22Players=players22;
     return out;
   }
@@ -22710,7 +22736,7 @@ ${isDealer
       return true;
     }
     const bySide={};
-    columns.forEach(p=>{ bySide[p]=handFootPartsFromModal(values?.[p]); });
+    columns.forEach(p=>{ bySide[p]=handFootPartsFromModal(values?.[p], p); });
     const api=handFootApi();
     const settled=api.settleBasicRound(bySide);
     const built=api.persistTeamRound(round.round, settled, currentGame.handFoot?.sides||[]);

@@ -871,16 +871,24 @@ test('basic count rounds add the five fields and keep old totals frozen', () => 
     'Cy & Dee': {basic: 20, count: 0, got22: true, wentOut: true, cardsLeft: 12}
   });
   assert.equal(settled['Ann & Bo'].wentOut, true);
-  assert.equal(settled['Ann & Bo'].cardsLeft, 0);
+  assert.equal(settled['Ann & Bo'].cardsLeft, 4);
   assert.equal(settled['Cy & Dee'].wentOut, false);
   assert.equal(settled['Cy & Dee'].cardsLeft, 12);
+  const settledSingles = HF.settleBasicRound({
+    Ann: {basic: 10, count: 0, got22: false, wentOut: true, cardsLeft: 4},
+    Bo: {basic: 20, count: 0, got22: true, wentOut: true, cardsLeft: 12}
+  });
+  assert.equal(settledSingles.Ann.wentOut, true);
+  assert.equal(settledSingles.Ann.cardsLeft, 0);
+  assert.equal(settledSingles.Bo.wentOut, false);
+  assert.equal(settledSingles.Bo.cardsLeft, 12);
   const sides = [
     {key: 'Ann & Bo', members: ['Ann', 'Bo']},
     {key: 'Cy & Dee', members: ['Cy', 'Dee']}
   ];
   const round = HF.persistTeamRound(1, settled, sides);
   assert.equal(round.scores.Ann, round.scores.Bo);
-  assert.equal(round.scores.Ann, 110);
+  assert.equal(round.scores.Ann, 106);
   assert.equal(round.scores.Cy, 108);
   assert.equal(round.handFootParts.Ann.basic, 10);
   assert.equal(round.handFootParts.Bo.got22, false);
@@ -1014,9 +1022,9 @@ test('per-player got22Players multiplies by 100, credits only those teammates, a
     [sides[1].key]: { basic: 300, count: 50, got22Players: [], wentOut: false, cardsLeft: 20 }
   });
   const round = HF.persistTeamRound(1, settled, sides);
-  assert.equal(round.scores.Nora, 900);
-  assert.equal(round.scores.Theo, 900);
-  assert.equal(round.scores.Ruby, 900);
+  assert.equal(round.scores.Nora, 870);
+  assert.equal(round.scores.Theo, 870);
+  assert.equal(round.scores.Ruby, 870);
   assert.equal(round.handFootParts.Nora.got22, true);
   assert.deepEqual(round.handFootParts.Nora.got22Players, ['Nora', 'Ruby']);
   assert.equal(round.handFootParts.Priya.got22, false);
