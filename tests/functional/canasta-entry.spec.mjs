@@ -62,10 +62,12 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await saveShot(page, 'canasta-empty-1024x768-chromium');
 
   await press(page, '1600');
+  await expect(page.locator('#hf-keypad-help')).toContainText('Card points still in hand');
+  await page.locator('.hf-team-card.is-active .hf-num[data-field="count"]').click();
   await expect(page.locator('#hf-keypad-help')).toContainText('Card points before subtracting cards left.');
   await press(page, '-40');
-  await expect(page.locator('#hf-keypad-help')).toContainText('Card points still in hand');
-  await page.locator('.hf-team-card.is-active input[data-check="got22"]').first().click();
+  // Next from Team 1 Count moves to Team 2 Count; tap Team 1 Got the 22 to inspect Team 1's live math.
+  await page.locator('.hf-team-card').first().locator('input[data-check="got22"]').first().click();
   await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveAttribute('data-ready', '0');
   await expect(page.locator('#score-entry-review-btn')).toBeHidden();
   await expect(page.locator('#hf-guide-btn')).toBeVisible();
@@ -130,17 +132,17 @@ test('phone keeps entries when switching teams and reviews both totals', async (
   await page.setViewportSize({width: 390, height: 844});
   await openCanasta(page, ['Ann', 'Bo', 'Cy', 'Dee']);
   await expect(page.locator('.hf-team-card:visible')).toHaveCount(1);
-  await press(page, '15');
+  await press(page, '15'); // Team 1 Basic = 15 -> Team 1 Cards left
   await page.getByRole('button', {name: 'Team 2', exact: true}).click();
   await expect(page.locator('.hf-team-card.is-phone-current .hf-num[data-field="basic"] .hf-field-value')).toHaveText('');
   await page.getByRole('button', {name: 'Team 1', exact: true}).click();
   await expect(page.locator('.hf-team-card.is-phone-current .hf-num[data-field="basic"] .hf-field-value')).toHaveText('15');
-  await press(page, '0');
-  await press(page, '0');
-  await page.getByRole('button', {name: 'Team 2', exact: true}).click();
-  await press(page, '8');
-  await press(page, '0');
-  await press(page, '0');
+  await page.locator('.hf-team-card.is-phone-current .hf-num[data-field="cardsLeft"]').click();
+  await press(page, '0');  // Team 1 Cards left = 0 -> Team 2 Basic
+  await press(page, '8');  // Team 2 Basic = 8 -> Team 2 Cards left
+  await press(page, '0');  // Team 2 Cards left = 0 -> Team 1 Count
+  await press(page, '0');  // Team 1 Count = 0 -> Team 2 Count
+  await press(page, '0');  // Team 2 Count = 0
   await expect(page.locator('#score-entry-primary-btn')).toHaveText('Review');
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('.hf-review')).toContainText('Ann');
@@ -363,12 +365,14 @@ test('WebKit and phone shots match the Chromium entry states', async () => {
   await openCanasta(page, ['Ann', 'Bo', 'Cy', 'Dee']);
   await saveShot(page, 'canasta-empty-1024x768-webkit');
   await press(page, '1600');
+  await page.locator('.hf-team-card').first().locator('.hf-num[data-field="count"]').click();
   await press(page, '-40');
   await saveShot(page, 'canasta-partial-1024x768-webkit');
   await page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]').click();
   await press(page, '12');
   await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
-  await expect(page.locator('.hf-confirm')).toContainText('12 cards left');
+  await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
+  await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('12');
   await saveShot(page, 'canasta-went-out-confirm-1024x768-webkit');
   await page.evaluate(() => {
     const oldAnn = {cleanCanastas: 2, dirtyCanastas: 1, goingOut: 1, cardPoints: 450, cardsLeft: 95, roundScore: 1111};
@@ -389,13 +393,12 @@ test('WebKit and phone shots match the Chromium entry states', async () => {
   await page.setViewportSize({width: 390, height: 844});
   await page.evaluate(() => closeScoreEntryModalOnly());
   await openScoreEntry(page);
-  await press(page, '15');
-  await press(page, '0');
-  await press(page, '0');
-  await page.getByRole('button', {name: 'Team 2', exact: true}).click();
-  await press(page, '8');
-  await press(page, '0');
-  await press(page, '0');
+  await press(page, '15'); // Team 1 Basic
+  await press(page, '0');  // Team 1 Cards left
+  await press(page, '8');  // Team 2 Basic
+  await press(page, '0');  // Team 2 Cards left
+  await press(page, '0');  // Team 1 Count
+  await press(page, '0');  // Team 2 Count
   await page.locator('#score-entry-primary-btn').click();
   await expect(page.locator('.hf-review')).toBeVisible();
   await saveShot(page, 'canasta-phone-review-390x844-webkit');
@@ -406,13 +409,13 @@ test('Cards left stays editable/deletable and Went out never deadlocks across te
   await page.setViewportSize({width: 1194, height: 834});
   await openCanasta(page, ['Nora', 'Theo', 'Ruby', 'Priya', 'Felix', 'June']);
 
-  // Enter Basic, Count, and Cards left = 3 on Team 1, and Basic, Count, and Cards left = 3 on Team 2.
-  await press(page, '2');
-  await press(page, '3');
-  await press(page, '3');
-  await press(page, '3');
-  await press(page, '3');
-  await press(page, '3');
+  // Next order: Team 1 Basic -> Team 1 Cards left -> Team 2 Basic -> Team 2 Cards left -> Team 1 Count -> Team 2 Count.
+  await press(page, '2');   // Team 1 Basic = 2
+  await press(page, '3');   // Team 1 Cards left = 3
+  await press(page, '3');   // Team 2 Basic = 3
+  await press(page, '3');   // Team 2 Cards left = 3
+  await press(page, '3');   // Team 1 Count = 3
+  await press(page, '3');   // Team 2 Count = 3
 
   const card1 = page.locator('.hf-team-card').nth(0);
   const card2 = page.locator('.hf-team-card').nth(1);
@@ -473,6 +476,9 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await page.locator('#score-entry-modal .score-entry-keypad button', {hasText: /^5$/}).click();
   await page.locator('#score-entry-key-00').click();
   await page.locator('#score-entry-next-btn').click();
+  // Next from Team 1 Basic goes to Team 1 Cards left; tap Team 1 Count to enter 100.
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"]')).toHaveClass(/active/);
+  await card1.locator('.hf-num[data-field="count"]').click();
   await press(page, '100');
 
   // Toggle 2 teammates (Nora + Ruby) on Team 1 -> +200, then all 3 -> +300, then back to 2 -> +200.
@@ -486,11 +492,12 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await card1.locator('input[data-check="got22"][data-player="Theo"]').click();
   await expect(card1.locator('.hf-bonus-badge')).toHaveText('+200');
 
-  // Finish Team 2 completely while leaving Team 1 missing only Cards left -> Submit stays enabled and prompts soft-confirm.
+  // Finish Team 2 completely (Basic 300, Cards left 0, Count 50, Went out) while leaving Team 1 missing only Cards left.
   await card2.locator('.hf-num[data-field="basic"]').click();
-  await press(page, '300');
-  await press(page, '50');
-  await press(page, '0');
+  await press(page, '300'); // Team 2 Basic = 300 -> advances to Team 2 Cards left
+  await press(page, '0');   // Team 2 Cards left = 0 -> advances to Team 1 Count
+  await card2.locator('.hf-num[data-field="count"]').click();
+  await press(page, '50');  // Team 2 Count = 50
   await card2.locator('input[data-check="wentOut"]').click();
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await page.locator('#score-entry-primary-btn').click();

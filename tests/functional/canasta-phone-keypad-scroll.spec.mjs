@@ -66,8 +66,6 @@ test('phone Canasta: Next into Cards left scrolls it above the keypad', async ({
   await page.evaluate(() => {
     ['1', '6', '0', '0'].forEach((k) => scoreEntryKey(k));
     scoreEntryNext();
-    ['4', '0'].forEach((k) => scoreEntryKey(k));
-    scoreEntryNext();
   });
   const field = page.locator('.hf-team-card.is-active .hf-num[data-field="cardsLeft"]');
   await expect(field).toHaveClass(/active/);

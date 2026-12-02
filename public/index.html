@@ -21977,24 +21977,25 @@ ${isDealer
       renderHandFootScoreEntryRows();
       return;
     }
-    if(entry.shape==='basic'&&entry.confirmed&&!(field==='cardsLeft'&&entry.wentOut)){
+    if(entry.shape==='basic'&&entry.confirmed&&!(field==='cardsLeft'&&entry.wentOut&&handFootLocksCardsLeft(current))){
       const raw=entry[field];
       if(raw!==''&&raw!=null&&raw!=='-') entry.confirmed[field]=true;
     }
-    const order=['basic','count','cardsLeft'];
-    let nextField=null;
-    for(let i=order.indexOf(field)+1;i<order.length;i++){
-      if(order[i]==='cardsLeft'&&entry.wentOut) continue;
-      nextField=order[i];
-      break;
-    }
-    if(nextField) state.activeField=nextField;
-    else {
-      const idx=Math.max(0, sides.indexOf(current));
-      const next=sides[(idx+1)%sides.length];
-      state.activePlayer=next;
-      state.phoneIndex=Math.max(0, sides.indexOf(next));
-      state.activeField='basic';
+    const sequence=[];
+    sides.forEach(side=>{
+      const e=state.values?.[side];
+      sequence.push({side, field:'basic'});
+      if(!(e?.wentOut&&handFootLocksCardsLeft(side))) sequence.push({side, field:'cardsLeft'});
+    });
+    sides.forEach(side=>{
+      sequence.push({side, field:'count'});
+    });
+    const curPos=sequence.findIndex(step=>step.side===current&&step.field===field);
+    const nextStep=sequence[(curPos>=0?curPos+1:0)%sequence.length];
+    if(nextStep){
+      state.activePlayer=nextStep.side;
+      state.phoneIndex=Math.max(0, sides.indexOf(nextStep.side));
+      state.activeField=nextStep.field;
     }
     renderHandFootScoreEntryRows();
   }
