@@ -42,7 +42,9 @@ async function entryProblems(page){
     const keyBox=boxOf(keypad);
     const scroller=document.getElementById('score-entry-rows');
     const view=scroller?.getBoundingClientRect();
-    const footer=[...document.querySelectorAll('#score-entry-modal .score-entry-panel > .border-t button')].map(boxOf);
+    const footer=[...document.querySelectorAll('#score-entry-modal .score-entry-panel > .border-t button')]
+      .filter(el=>getComputedStyle(el).display!=='none' && getComputedStyle(el).visibility!=='hidden')
+      .map(boxOf);
     const fields=[...document.querySelectorAll('#score-entry-modal .hf-field, #score-entry-modal .hf-round, #score-entry-modal .hf-rate')].map(el=>({el, box:boxOf(el)}));
     const keys=[...document.querySelectorAll('#score-entry-modal .score-entry-key')]
       .filter(el=>getComputedStyle(el).display!=='none' && getComputedStyle(el).visibility!=='hidden')
