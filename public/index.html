@@ -10821,6 +10821,23 @@ button.dealer-name-indicator .dealer-player-label {
             <div id="score-entry-context" class="mt-1 text-sm md:text-base font-extrabold uppercase tracking-[0.16em]" style="color:var(--muted);"></div>
           </div>
           <div id="score-entry-progress" class="score-entry-progress"></div>
+          <button type="button" id="hf-guide-btn" class="hf-guide-btn hidden" onclick="toggleHandFootGuide(event)" aria-expanded="false" aria-controls="hf-guide-popover" aria-label="Canasta scoring guide">
+            <span class="hf-guide-icon" aria-hidden="true">?</span>
+            <span class="hf-guide-btn-label">Scoring guide</span>
+          </button>
+          <div id="hf-guide-popover" class="hf-guide-popover hidden" role="dialog" aria-label="Canasta scoring guide">
+            <div class="hf-guide-head">
+              <span class="hf-guide-title">Canasta scoring guide</span>
+              <button type="button" class="hf-guide-close" onclick="closeHandFootGuide()" aria-label="Close scoring guide">&times;</button>
+            </div>
+            <dl class="hf-guide-list">
+              <div><dt>Basic</dt><dd>Red 3s, clean &amp; dirty canastas, and sevens.</dd></div>
+              <div><dt>Count</dt><dd>Card points melded before subtracting cards left.</dd></div>
+              <div><dt>Cards left</dt><dd>Points still in hand — subtracted from Count (0 if you went out).</dd></div>
+              <div><dt>Got the 22</dt><dd>+100 bonus for each player who drew the 22.</dd></div>
+              <div><dt>Went out</dt><dd>+100 bonus for the team that ended the round.</dd></div>
+            </dl>
+          </div>
           <div id="hf-rate-bar" class="hf-rate-bar hidden">
             <button type="button" id="hf-rate-clean" class="hf-rate" onclick="selectHandFootRate('cleanCanastaEach')">
               <div class="score-entry-meta-label">Each clean</div>
@@ -20990,18 +21007,23 @@ ${isDealer
       const hfCopyMap={
         basic:{title:'Basic',copy:'Red 3s, clean, dirty, and sevens.'},
         count:{title:'Count',copy:'Card points before subtracting cards left.'},
-        cardsLeft:{title:'Cards left · subtract',copy:'Card points still in hand — subtracted from Count.'},
+        cardsLeft:{title:'Cards left',copy:'Card points still in hand — subtracted from Count.'},
         total:{title:'New total',copy:'Enter the corrected round total for this team.'}
       };
       const hfCopy=hfField?hfCopyMap[hfField]:null;
       if(hfCopy){
-        hfHelp.innerHTML=`<div class="hf-keypad-help-title">${hfCopy.title}</div><div class="hf-keypad-help-copy">${hfCopy.copy}</div>`;
+        hfHelp.innerHTML=`<span class="hf-keypad-help-title">${hfCopy.title}</span><span class="hf-keypad-help-sep" aria-hidden="true">—</span><span class="hf-keypad-help-copy">${hfCopy.copy}</span>`;
         hfHelp.classList.remove('hidden');
       }else{
         hfHelp.textContent='';
         hfHelp.classList.add('hidden');
       }
     }
+    const hfGuideBtn=document.getElementById('hf-guide-btn');
+    if(hfGuideBtn) hfGuideBtn.classList.toggle('hidden', !handFoot);
+    if(!handFoot) closeHandFootGuide();
+    const reviewBtnEl=document.getElementById('score-entry-review-btn');
+    if(reviewBtnEl) reviewBtnEl.classList.toggle('hidden', handFoot);
     if(skip){
       skip.textContent='Skip';
       skip.setAttribute('aria-label','Skip');
@@ -21255,6 +21277,8 @@ ${isDealer
     modal.classList.add('opacity-0');
     modal.classList.remove('hf-cards-left','hf-no-minus','hf-basic-entry','hf-dense','hf-keypad-idle');
     document.getElementById('hf-rate-bar')?.classList.add('hidden');
+    document.getElementById('hf-guide-btn')?.classList.add('hidden');
+    closeHandFootGuide();
     const sideConfirm=document.getElementById('hf-side-confirm-slot');
     if(sideConfirm){ sideConfirm.innerHTML=''; sideConfirm.classList.add('hidden'); }
     setTimeout(()=>{
@@ -21342,11 +21366,41 @@ ${isDealer
     updateScoreEntrySelectedSummary();
   }
 
+  function toggleHandFootGuide(event){
+    if(event){ event.preventDefault(); event.stopPropagation(); }
+    const pop=document.getElementById('hf-guide-popover');
+    const btn=document.getElementById('hf-guide-btn');
+    if(!pop||!btn) return;
+    const open=pop.classList.toggle('hidden')===false;
+    btn.setAttribute('aria-expanded', open?'true':'false');
+  }
+  function closeHandFootGuide(){
+    const pop=document.getElementById('hf-guide-popover');
+    const btn=document.getElementById('hf-guide-btn');
+    if(pop) pop.classList.add('hidden');
+    if(btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('click', (ev)=>{
+    const pop=document.getElementById('hf-guide-popover');
+    if(!pop||pop.classList.contains('hidden')) return;
+    if(pop.contains(ev.target)||ev.target.closest?.('#hf-guide-btn')) return;
+    closeHandFootGuide();
+  });
+  function toggleHandFootBreakdown(idx){
+    if(!scoreEntryModalState) return;
+    const sides=scoreEntryModalState.tablePlayers||[];
+    const side=sides[idx];
+    if(!side) return;
+    if(!scoreEntryModalState.expandedBreakdowns) scoreEntryModalState.expandedBreakdowns={};
+    scoreEntryModalState.expandedBreakdowns[side]=!scoreEntryModalState.expandedBreakdowns[side];
+    renderHandFootScoreEntryRows();
+  }
+
   function handFootFieldHtml(idx, field, label, help, entry, active){
     const went=field==='cardsLeft'&&entry.wentOut;
     const raw=entry[field];
     const blank=!went&&(raw===''||raw==null);
-    const shown=went?'0 · Went out':(blank?'':escapeHtml(String(raw)));
+    const shown=went?'—':(blank?'':escapeHtml(String(raw)));
     return `<button type="button" class="hf-field hf-num${active?' active':''}${went?' is-went-out-locked':''}" data-field="${field}" ${went?'disabled':''} onclick="handFootSelectField(${idx},'${field}')">
       <div class="score-entry-meta-label">${label}</div>
       <div class="hf-field-value${blank?' hf-blank':''}${went?' hf-locked-val':''}">${shown}</div>
@@ -21366,12 +21420,13 @@ ${isDealer
     const blank=!line;
     const totalNum=ready?String(math.total):(math&&math.soFar!=null?String(math.soFar):'—');
     const stateCopy=blank?'Not ready':line;
+    const breakdownOpen=!!scoreEntryModalState.expandedBreakdowns?.[side];
     const aria=blank?'Round total not ready':(ready?`Round total ${math.total}`:`Round total ${math.soFar} so far`);
     const sideDisplay=handFootSideLabel(side);
     const got22Block=members.length>=2
       ? `<div class="hf-bonus-box hf-got22-box${got22Count>0?' is-on':''}">
           <div class="hf-bonus-head">
-            <span class="hf-bonus-title">Got the 22 · +100 each</span>
+            <span class="hf-bonus-title">Got the 22</span>
             ${got22Count>0?`<span class="hf-bonus-badge">+${got22Count*100}</span>`:''}
           </div>
           <div class="hf-got22-pills" role="group" aria-label="Got the 22 players">
@@ -21387,12 +21442,12 @@ ${isDealer
         </div>`
       : `<label class="hf-check hf-field hf-bonus-toggle${got22Count>0?' is-on':''}">
           <input type="checkbox" data-check="got22" data-player="${escapeHtml(members[0]||side)}" ${got22Count>0?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'got22', '${escapeJsString(members[0]||side)}')">
-          <span>Got the 22 · +100</span>
+          <span class="hf-bonus-label-text">Got the 22</span>
+          <span class="hf-bonus-tag">+100</span>
         </label>`;
     return `<article class="hf-team-card${active?' is-active':''}${phone?' is-phone-current':''}${handFootSideReady(entry)?' is-complete':''}${members.length>=3?' hf-team-card--trio':''}" data-side="${escapeHtml(side)}">
       <header class="hf-team-id">
         <span class="hf-side-avatars${members.length>=3?' hf-side-avatars--trio':''}">${members.map(name=>getScoreEntryAvatarHtml(name,'score-entry-avatar')).join('')}</span>
-        <span class="hf-side-up-slot">${active?'<span class="score-entry-up-now">Up now</span>':''}</span>
         <div class="hf-match-total"><div class="score-entry-meta-label">Match</div><div class="hf-match-num">${Number(handFootMatchTotal(side)||0).toLocaleString()}</div></div>
         <div class="hf-side-names" title="${escapeHtml(sideDisplay)}">${escapeHtml(sideDisplay)}</div>
       </header>
@@ -21401,22 +21456,23 @@ ${isDealer
           ${handFootFieldHtml(idx,'basic','Basic','',entry,active&&scoreEntryModalState.activeField==='basic')}
           ${handFootFieldHtml(idx,'count','Count','',entry,active&&scoreEntryModalState.activeField==='count')}
         </div>
-        ${handFootFieldHtml(idx,'cardsLeft','Cards left · subtract','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
+        ${handFootFieldHtml(idx,'cardsLeft','Cards left','',entry,active&&scoreEntryModalState.activeField==='cardsLeft')}
       </div>
       <div class="hf-zone hf-zone-bonuses">
         ${got22Block}
         <label class="hf-check hf-field hf-bonus-toggle hf-wentout-toggle${entry.wentOut?' is-on':''}">
           <input type="checkbox" data-check="wentOut" ${entry.wentOut?'checked':''} onclick="handFootCheckClick(event, ${idx}, 'wentOut')">
-          <span>Went out · +100</span>
+          <span class="hf-bonus-label-text">Went out</span>
+          <span class="hf-bonus-tag">+100</span>
         </label>
       </div>
-      <div class="hf-total" data-ready="${ready?'1':'0'}" data-blank="${blank?'1':'0'}" aria-label="${escapeHtml(aria)}">
+      <button type="button" class="hf-total${breakdownOpen?' is-breakdown-open':''}" data-ready="${ready?'1':'0'}" data-blank="${blank?'1':'0'}" aria-label="${escapeHtml(aria)}" aria-expanded="${breakdownOpen?'true':'false'}" onclick="toggleHandFootBreakdown(${idx})">
         <div class="hf-total-row">
           <span class="hf-total-label">Round total</span>
           <span class="hf-total-num">${escapeHtml(totalNum)}</span>
         </div>
         <div class="hf-total-state">${escapeHtml(stateCopy)}</div>
-      </div>
+      </button>
     </article>`;
   }
   function handFootSavedCard(side, idx){

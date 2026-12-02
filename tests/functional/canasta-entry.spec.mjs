@@ -67,7 +67,18 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('#hf-keypad-help')).toContainText('Card points still in hand');
   await page.locator('.hf-team-card.is-active input[data-check="got22"]').first().click();
   await expect(page.locator('.hf-team-card.is-active .hf-total')).toHaveAttribute('data-ready', '0');
+  await expect(page.locator('#score-entry-review-btn')).toBeHidden();
+  await expect(page.locator('#hf-guide-btn')).toBeVisible();
+  await page.locator('#hf-guide-btn').click();
+  await expect(page.locator('#hf-guide-popover')).toBeVisible();
+  await page.locator('#hf-guide-popover .hf-guide-close').click();
+  await expect(page.locator('#hf-guide-popover')).toBeHidden();
+  await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toBeHidden();
+  await page.locator('.hf-team-card.is-active .hf-total').click();
+  await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toBeVisible();
   await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toHaveText('Basic 1600 + Count -40 + Got the 22 100');
+  await page.locator('.hf-team-card.is-active .hf-total').click();
+  await expect(page.locator('.hf-team-card.is-active .hf-total-state')).toBeHidden();
   await expect(page.locator('.hf-team-card.is-active .hf-total-num')).toHaveText('1660');
   await expect(page.locator('#score-entry-primary-btn')).toBeEnabled();
   await saveShot(page, 'canasta-partial-1024x768-chromium');
@@ -82,7 +93,7 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
 
   await page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]').click();
   await expect(page.locator('.hf-confirm')).toHaveCount(0);
-  await expect(page.locator('.hf-team-card').first()).toContainText('0 · Went out');
+  await expect(page.locator('.hf-team-card').first().locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
   await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
   await expect(page.locator('.hf-confirm')).toContainText('moves off');
   const confirmPaint = await page.locator('#hf-confirm-ok').evaluate((el) => {
@@ -97,7 +108,7 @@ test('iPad landscape shows the five Canasta inputs and blocks a blank round', as
   await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('12');
   await page.locator('.hf-team-card').nth(1).locator('input[data-check="wentOut"]').click();
   await page.locator('#hf-confirm-ok').click();
-  await expect(page.locator('.hf-team-card').nth(1)).toContainText('0 · Went out');
+  await expect(page.locator('.hf-team-card').nth(1).locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
   await expect(page.locator('.hf-team-card').first().locator('input[data-check="wentOut"]')).not.toBeChecked();
 });
 
@@ -436,7 +447,7 @@ test('Cards left stays editable/deletable and Went out never deadlocks across te
   await page.locator('#hf-confirm-ok').click();
   await expect(card2.locator('input[data-check="wentOut"]')).toBeChecked();
   await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeDisabled();
-  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('0 · Went out');
+  await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
 
   // Move Went out from Team 2 to Team 1 -> mutually exclusive, zeroes Team 1 and unlocks Team 2 Cards left.
   await card1.locator('input[data-check="wentOut"]').click();
@@ -444,7 +455,7 @@ test('Cards left stays editable/deletable and Went out never deadlocks across te
   await page.locator('#hf-confirm-ok').click();
   await expect(card1.locator('input[data-check="wentOut"]')).toBeChecked();
   await expect(card2.locator('input[data-check="wentOut"]')).not.toBeChecked();
-  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('0 · Went out');
+  await expect(card1.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('—');
   await expect(card2.locator('.hf-num[data-field="cardsLeft"]')).toBeEnabled();
   await expect(card2.locator('.hf-num[data-field="cardsLeft"] .hf-field-value')).toHaveText('');
 
