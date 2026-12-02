@@ -6862,6 +6862,42 @@ html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-c
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num {
     min-height: 48px !important;
     padding: 5px 9px !important;
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  /* Unmistakable active input highlight + typing caret on Canasta numeric fields */
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-field.active {
+    background: #e3f5ef !important;
+    border: 2.5px solid var(--ledger-teal-deep) !important;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.24), 0 4px 12px rgba(15, 118, 110, 0.14) !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .score-entry-meta-label {
+    color: var(--ledger-teal-deep) !important;
+    font-weight: 900 !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .hf-field-value {
+    color: var(--ledger-teal-deep) !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .hf-field-value::after {
+    content: "";
+    display: inline-block;
+    width: 2.5px;
+    height: 0.9em;
+    margin-left: 3px;
+    vertical-align: -0.08em;
+    border-radius: 2px;
+    background: var(--ledger-teal-deep);
+    animation: bpCaretBlink 1s steps(1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .hf-field-value::after {
+      animation: none;
+    }
   }
 
   /* Avatar-based Got the 22 tiles: equal-width, zero mid-word wrapping */
