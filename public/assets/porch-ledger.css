@@ -7084,6 +7084,11 @@ html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .hf
   color: #fffaf3 !important;
 }
 
+html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-num.active .hf-field-value.hf-blank:empty::before {
+  color: #fffaf3 !important;
+  opacity: 0.55 !important;
+}
+
 /* Tap-to-expand Round Total math breakdown */
 html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-total {
   width: 100%;
@@ -7176,12 +7181,12 @@ html.porch-ledger.slice2-tv #hf-guide-popover {
   top: 76px;
   right: 24px;
   z-index: 60;
-  width: min(24rem, calc(100vw - 2.5rem));
-  padding: 14px 16px;
-  border-radius: 16px;
+  width: min(34rem, calc(100vw - 2.5rem));
+  padding: 20px 22px;
+  border-radius: 18px;
   background: #fffaf3;
-  border: 1.5px solid var(--ledger-teal-deep);
-  box-shadow: 0 18px 36px -12px rgba(16, 42, 67, 0.28);
+  border: 2px solid var(--ledger-teal-deep);
+  box-shadow: 0 22px 44px -12px rgba(16, 42, 67, 0.32);
   color: var(--ledger-ink);
 }
 
@@ -7193,14 +7198,14 @@ html.porch-ledger.slice2-tv .hf-guide-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--ledger-line, #e5dbc9);
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px solid var(--ledger-line, #e5dbc9);
 }
 
 html.porch-ledger.slice2-tv .hf-guide-title {
-  font-size: 0.94rem;
+  font-size: 1.2rem;
   font-weight: 900;
   color: var(--ledger-teal-deep);
 }
@@ -7208,13 +7213,13 @@ html.porch-ledger.slice2-tv .hf-guide-title {
 html.porch-ledger.slice2-tv .hf-guide-close {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   border: 0;
   background: transparent;
   color: var(--ledger-muted);
-  font-size: 1.4rem;
+  font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -7222,17 +7227,17 @@ html.porch-ledger.slice2-tv .hf-guide-close {
 html.porch-ledger.slice2-tv .hf-guide-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 13px;
   margin: 0;
 }
 
 html.porch-ledger.slice2-tv .hf-guide-list > div {
   display: grid;
-  grid-template-columns: 5.75rem minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 12px;
   align-items: baseline;
-  font-size: 0.84rem;
-  line-height: 1.35;
+  font-size: 1.02rem;
+  line-height: 1.45;
 }
 
 html.porch-ledger.slice2-tv .hf-guide-list dt {
