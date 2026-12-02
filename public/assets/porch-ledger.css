@@ -3459,7 +3459,7 @@ html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .hf-match-num {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.hf-two-sides .score-entry-key:not(.next) {
-    height: clamp(52px, 6.8vh, 68px) !important;
+    height: 100% !important;
     max-height: none !important;
   }
   html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.hf-two-sides .hf-team-id {
@@ -6886,10 +6886,12 @@ html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-c
     gap: 10px !important;
   }
 
-  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-keypad .score-entry-key {
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry .score-entry-keypad .score-entry-key,
+  html.porch-ledger.slice2-tv #score-entry-modal.hf-basic-entry.hf-two-sides .score-entry-keypad .score-entry-key:not(.next) {
     height: 100% !important;
     min-height: 62px !important;
     max-height: none !important;
+    align-self: stretch !important;
     font-size: clamp(1.35rem, 2.05vw, 1.8rem) !important;
   }
 
