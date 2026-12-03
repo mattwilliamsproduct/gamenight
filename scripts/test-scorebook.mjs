@@ -599,6 +599,28 @@ test('pressing minus on an unacknowledged prefilled score starts a fresh negativ
   assert.equal(next.value, '-10');
 });
 
+test('Flip 7 past-round edit dropping back under 200 marks standing reopened', () => {
+  const flip = {
+    id: 'flip-reopen-unit',
+    name: 'Flip 7 Vengeance',
+    originalRoster: ['Matt', 'Megan'],
+    currentRound: 3,
+    endScore: 200,
+    rounds: [
+      { round: 1, scores: { Matt: 120, Megan: 40 } },
+      { round: 2, scores: { Matt: 90, Megan: 50 } }
+    ],
+    totals: { Matt: 210, Megan: 90 },
+    completed: true,
+    winners: ['Matt']
+  };
+  const res = Scorebook.commitRoundCorrection(flip, { roundIndex: 0, scores: { Matt: '90' }, allowNegative: true });
+  assert.equal(res.ok, true);
+  assert.equal(res.standing.reopened, true);
+  assert.equal(flip.totals.Matt, 180);
+  assert.equal(flip.completed, false);
+});
+
 function night(extra) {
   return Object.assign({
     game: 'Five Crowns',

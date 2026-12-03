@@ -1451,8 +1451,15 @@
     return activeStandingPlayers(game).some(player => (Number(game.totals[player]) || 0) >= target);
   }
 
+  function flip7Over(game) {
+    if (gameName(game) !== 'Flip 7 Vengeance') return false;
+    const raw = Number(game && game.endScore);
+    const line = Number.isFinite(raw) && raw > 0 ? raw : 200;
+    return activeStandingPlayers(game).some(player => (Number(game.totals[player]) || 0) >= line);
+  }
+
   function standingOver(game) {
-    return matchLengthOver(game) || beatTheHeatOver(game) || rookTargetOver(game);
+    return matchLengthOver(game) || beatTheHeatOver(game) || flip7Over(game) || rookTargetOver(game);
   }
 
   function leadersOf(game) {
