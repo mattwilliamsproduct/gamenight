@@ -218,3 +218,81 @@ test('editing a finished Heat night keeps the live match and says the winner is 
   }));
   expect(restored).toEqual(expected);
 });
+
+test('Flip 7 past-round edit routes through commitRoundCorrection with negatives, syncs history, and updates Final header', async ({ page }) => {
+  await openScenario(page, { scenario: 'home-party', surface: 'home' });
+  await page.evaluate(() => {
+    const flip = {
+      id: 'flip7-audit',
+      name: 'Flip 7 Vengeance',
+      game: 'Flip 7 Vengeance',
+      originalRoster: ['Matt', 'Megan'],
+      players: ['Matt', 'Megan'],
+      currentRound: 3,
+      endScore: 200,
+      rounds: [
+        { round: 1, scores: { Matt: 120, Megan: 40 } },
+        { round: 2, scores: { Matt: 90, Megan: 50 } }
+      ],
+      totals: { Matt: 210, Megan: 90 },
+      completed: true,
+      winners: ['Matt'],
+      auditLog: [],
+      timestamp: Date.now()
+    };
+    currentGame = flip;
+    history = [JSON.parse(JSON.stringify(flip))];
+    allPlayers = ['Matt', 'Megan'];
+    players = ['Matt', 'Megan'];
+    markHistoryChanged();
+    saveData({ fullPersist: true, syncCold: true });
+    goActiveMatch();
+  });
+
+  // Match complete shows unified Final header (not "Round 3").
+  await expect(page.locator('#slice2-board-line')).toContainText('Final');
+  await expect(page.locator('#slice2-board-line')).not.toContainText('Round 3');
+
+  // Edit Matt's Round 1 score from 120 -> 90 (reopens match back under 200).
+  await page.locator('#score-past-0-Matt').click();
+  await page.evaluate(() => {
+    numpadPress('9');
+    numpadPress('0');
+  });
+  await expect(page.locator('#slice2-score-note')).toHaveText('Selected · Matt · 90');
+  await page.evaluate(() => closeNumpad());
+
+  const afterReopen = await page.evaluate(() => ({
+    liveTotal: currentGame.totals.Matt,
+    liveRound0: currentGame.rounds[0].scores.Matt,
+    historyTotal: history.find((h) => h.id === 'flip7-audit')?.totals?.Matt,
+    historyRound0: history.find((h) => h.id === 'flip7-audit')?.rounds?.[0]?.scores?.Matt,
+    auditCount: (currentGame.auditLog || []).length,
+    toast: [...document.querySelectorAll('#toast-container .toast')].map((el) => el.textContent).join(' | ')
+  }));
+  expect(afterReopen.liveRound0).toBe(90);
+  expect(afterReopen.liveTotal).toBe(180);
+  expect(afterReopen.historyRound0).toBe(90);
+  expect(afterReopen.historyTotal).toBe(180);
+  expect(afterReopen.auditCount).toBeGreaterThanOrEqual(1);
+  expect(afterReopen.toast).toContain('back under the line');
+
+  // Negative score edit (-10) is also accepted through commitRoundCorrection.
+  await page.locator('#score-past-0-Matt').click();
+  await page.evaluate(() => {
+    numpadPress('-');
+    numpadPress('1');
+    numpadPress('0');
+    closeNumpad();
+  });
+  const afterNegative = await page.evaluate(() => ({
+    liveRound0: currentGame.rounds[0].scores.Matt,
+    liveTotal: currentGame.totals.Matt,
+    historyTotal: history.find((h) => h.id === 'flip7-audit')?.totals?.Matt,
+    heatFloor: BPGScorebook.unusualEntryFloor({ name: 'Beat the Heat' })
+  }));
+  expect(afterNegative.liveRound0).toBe(-10);
+  expect(afterNegative.liveTotal).toBe(80);
+  expect(afterNegative.historyTotal).toBe(80);
+  expect(afterNegative.heatFloor).toBe(50);
+});

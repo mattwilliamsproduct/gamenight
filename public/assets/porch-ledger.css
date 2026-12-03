@@ -3225,18 +3225,17 @@ html.porch-ledger.slice2-tv .s2-home-start .s2-game-name {
 @media (max-width: 760px) {
   html.porch-ledger.slice2-tv body.active-match-view #scorecard-capture .scorecard-player-identity {
     position: relative;
+    gap: 5px;
   }
 
-  /* Use the avatar’s old seat-number corner for place at phone widths. */
+  /* Keep the place badge inline beside avatars/names at phone widths so it never overlaps text. */
   html.porch-ledger.slice2-tv body.active-match-view #scorecard-capture .scorecard-player-identity > .scoreboard-rank-badge {
-    position: absolute;
-    z-index: 1;
-    left: -2px;
-    bottom: -3px;
-    min-width: 26px !important;
-    font-size: 13px !important;
-    line-height: 1.05 !important;
-    padding: 1px 4px !important;
+    position: static;
+    flex: 0 0 auto;
+    min-width: 24px !important;
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+    padding: 2px 5px !important;
   }
 
   html.porch-ledger.slice2-tv :is(#scorecard-capture, .s2-home-standings) .wheel-badge {
@@ -7377,5 +7376,105 @@ html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row .
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
+  }
+}
+
+/* Call game (Books only): live projected total beside each side label */
+.bp-call-books-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bp-call-books-projected {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--bp-muted, #5c6662);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Wizard & 818 iPad landscape (1024x768) modal density & column fit */
+@media (min-width: 761px) {
+  /* Keep Wizard/818 past-round edit modal + keypad + Save/Cancel fully visible without scrolling on 768px tall screens */
+  html.porch-ledger.slice2-tv #round-correction-modal .bp-modal-panel {
+    padding: 14px 20px !important;
+    max-height: calc(100dvh - 16px) !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-title {
+    font-size: 1.5rem !important;
+    line-height: 1.15 !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-limit,
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-sum {
+    display: inline-block;
+    margin-right: 12px;
+    font-size: 0.85rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-error {
+    margin-top: 4px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-rows {
+    margin-top: 8px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal #round-correction-rows > * + * {
+    margin-top: 5px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .round-correction-row {
+    padding: 0.35rem 0.65rem !important;
+    gap: 0.5rem !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .round-correction-delta,
+  html.porch-ledger.slice2-tv #round-correction-modal .round-correction-running {
+    display: inline !important;
+    margin-top: 0 !important;
+    margin-left: 0.5rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    color: var(--bp-muted, #5c6662) !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .grid.grid-cols-3 {
+    margin-top: 10px !important;
+    gap: 6px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .numpad-btn {
+    padding-top: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+    font-size: 1.1rem !important;
+    border-radius: 12px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .flex.gap-3 {
+    margin-top: 10px !important;
+  }
+
+  html.porch-ledger.slice2-tv #round-correction-modal .flex.gap-3 > button {
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+  }
+
+  /* 818 / Wizard Tricks modal: give player names plenty of horizontal width so names never wrap mid-word */
+  html.porch-ledger.slice2-tv #score-entry-modal.score-entry-trick-entry .score-entry-row:not(.no-context) .score-entry-player-card,
+  html.porch-ledger.slice2-tv #score-entry-modal.score-entry-trick-entry.score-entry-tablet-land.score-entry-managed-fit .score-entry-row:not(.no-context) .score-entry-player-card {
+    grid-template-columns: 38px minmax(112px, 1fr) 52px 46px !important;
+    gap: 8px !important;
+  }
+
+  html.porch-ledger.slice2-tv #score-entry-modal.score-entry-trick-entry .score-entry-name {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
   }
 }

@@ -41,7 +41,7 @@
     if (name === 'Wizard') return 150;
     if (name === '818') return 20;
     if (name === 'Flip 7 Vengeance') return 200;
-    if (name === 'Beat the Heat') return 30;
+    if (name === 'Beat the Heat') return 50;
     return 500;
   }
 
@@ -409,7 +409,7 @@
         oversizeLimit = digitLimit;
         return;
       }
-      if (kind === 'scores' && playedScoreMustBeNonNegative(source.game) && parsed.value < 0) {
+      if (kind === 'scores' && playedScoreMustBeNonNegative(source.game) && source.allowNegative !== true && parsed.value < 0) {
         invalidPlayers.push(player);
         return;
       }
@@ -1651,7 +1651,8 @@
           kind: 'scores',
           roundNumber: round.round,
           players: editPlayers,
-          values: editable
+          values: editable,
+          allowNegative: source.allowNegative === true
         });
         if (!checked.ok) return checked;
         editPlayers.forEach(player => {

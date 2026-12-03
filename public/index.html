@@ -5922,7 +5922,8 @@ button.dealer-name-indicator .dealer-player-label {
       align-self: stretch;
       padding: 0 6px !important;
     }
-    #score-entry-modal.hf-basic-entry.hf-keypad-idle .score-entry-keypad {
+    #score-entry-modal.hf-basic-entry.hf-keypad-idle .score-entry-keypad,
+    #score-entry-modal.hf-basic-entry.hf-keypad-idle .score-entry-side {
       display: none !important;
     }
     #score-entry-modal.hf-basic-entry .hf-phone-nav,
@@ -6010,7 +6011,15 @@ button.dealer-name-indicator .dealer-player-label {
       }
     }
     @media (max-width: 759px) {
-      #score-entry-modal.hf-basic-entry .hf-phone-nav { display: flex; }
+      #score-entry-modal.hf-basic-entry .hf-phone-nav {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        background: var(--ledger-paper, var(--surface, #fbf8f1));
+        padding: 4px 0 8px;
+        margin-bottom: 4px;
+      }
       #score-entry-modal.hf-basic-entry .hf-team-card,
       #score-entry-modal.hf-basic-entry .hf-legacy-card { display: none !important; }
       #score-entry-modal.hf-basic-entry .hf-team-card.is-phone-current,
@@ -10943,7 +10952,7 @@ button.dealer-name-indicator .dealer-player-label {
         </div>
         <div class="bp-call-form">
           <label class="bp-sub-field-label" for="call-game-winner-select">Winning team or player</label>
-          <select id="call-game-winner-select" class="bp-select bp-sub-select"></select>
+          <select id="call-game-winner-select" class="bp-select bp-sub-select" onchange="onCallGameWinnerChange(this.value)"></select>
           <div id="call-game-mode-wrap" class="bp-call-mode-wrap hidden">
             <span class="bp-sub-field-label">Close mode</span>
             <div class="bp-call-mode-toggle" role="radiogroup" aria-label="Close mode">
@@ -12206,7 +12215,8 @@ button.dealer-name-indicator .dealer-player-label {
     const nav=document.getElementById('top-nav');
     const navBox=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect():null;
     const navOnScreen=!!(phone&&navBox&&navBox.height>8&&navBox.top>=0&&navBox.top<window.innerHeight);
-    let bottom=navOnScreen?Math.max(12, Math.round(window.innerHeight-navBox.top+8)):12;
+    const phoneFloor=phone?84:12;
+    let bottom=navOnScreen?Math.max(phoneFloor, Math.round(window.innerHeight-navBox.top+14)):phoneFloor;
     const over=document.getElementById('game-over-section');
     const overBox=over&&!over.classList.contains('hidden')?over.getBoundingClientRect():null;
     if(overBox&&overBox.height>8&&overBox.top<window.innerHeight-8){
@@ -18363,6 +18373,8 @@ ${isDealer
 
   /* ═══ Call Game / Concede Flow ═══ */
   let _callGameMode='as-is';
+  let _callGameManualWinner='';
+  let _callBooksValues=[];
   function openCallGameFromScoreEntry(){
     closeScoreEntryModalOnly();
     openCallGameModal();
@@ -18370,41 +18382,74 @@ ${isDealer
   function openCallGameModal(){
     if(!currentGame||isMatchOver(currentGame)){ toast('No active match', 'warning'); return; }
     _callGameMode='as-is';
+    _callGameManualWinner='';
+    _callBooksValues=[];
     const sel=document.getElementById('call-game-winner-select');
     if(sel) sel.value='';
     renderCallGameModal();
     openModal('call-game-modal');
   }
+  function onCallGameWinnerChange(val){
+    _callGameManualWinner=String(val||'');
+  }
   function setCallGameMode(mode){
     _callGameMode=mode==='books-only'?'books-only':'as-is';
     renderCallGameModal();
   }
-  function renderCallGameModal(){
+  function callGameBooksPointsFor(idx){
+    if(_callGameMode!=='books-only') return 0;
+    const input=document.getElementById(`call-books-input-${idx}`);
+    const raw=input?input.value:(_callBooksValues[idx]??'');
+    return parseInt(raw,10)||0;
+  }
+  function refreshCallGameWinnerOptions(){
     if(!currentGame) return;
     const sel=document.getElementById('call-game-winner-select');
     const isTeamHF=isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
     const cfg=configs[currentGame.name];
     const sideMembersOf=(side)=>Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
-    const baseOptions=isTeamHF
+    const rawSides=isTeamHF
       ? currentGame.handFoot.sides.map((side,idx)=>{
           const members=sideMembersOf(side);
           const fullLabel=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
           const initials=members.map(m=>String(m||'').trim().charAt(0).toUpperCase()).filter(Boolean).join('');
+          const baseScore=Number(currentGame.totals?.[members[0]]??0);
+          const booksPts=callGameBooksPointsFor(idx);
           return {
+            idx,
             key:`team:${idx}`,
             members,
             label:fullLabel,
             shortLabel:members.length>=3&&initials?initials:fullLabel,
-            score:Number(currentGame.totals?.[members[0]]??0)
+            baseScore,
+            booksPts,
+            score:baseScore+booksPts
           };
-        }).sort((a,b)=>b.score-a.score)
-      : sortPlayersByTotal(getActivePlayers(currentGame), currentGame.totals, cfg).map(p=>({
-          key:`player:${p}`,
-          members:[p],
-          label:p,
-          shortLabel:p,
-          score:Number(currentGame.totals?.[p]??0)
-        }));
+        })
+      : getActivePlayers(currentGame).map((p,idx)=>{
+          const baseScore=Number(currentGame.totals?.[p]??0);
+          const booksPts=isHandFootGame(currentGame)?callGameBooksPointsFor(idx):0;
+          return {
+            idx,
+            key:`player:${p}`,
+            members:[p],
+            label:p,
+            shortLabel:p,
+            baseScore,
+            booksPts,
+            score:baseScore+booksPts
+          };
+        });
+    rawSides.forEach(side=>{
+      const projEl=document.getElementById(`call-books-projected-${side.idx}`);
+      if(projEl){
+        projEl.textContent=side.booksPts>0
+          ? `${side.baseScore.toLocaleString()} + ${side.booksPts.toLocaleString()} = ${side.score.toLocaleString()}`
+          : `Total: ${side.score.toLocaleString()}`;
+      }
+    });
+    const winLow=!!cfg?.winLow;
+    const baseOptions=rawSides.slice().sort((a,b)=>winLow?(a.score-b.score):(b.score-a.score));
     const options=baseOptions.slice();
     if(baseOptions.length>=2){
       const bestScore=baseOptions[0].score;
@@ -18421,11 +18466,15 @@ ${isDealer
       }
     }
     if(sel){
-      const prev=sel.value;
       sel.innerHTML=options.map(opt=>`<option value="${escapeHtml(opt.key)}">${escapeHtml(opt.label)} (${opt.score.toLocaleString()})</option>`).join('');
-      if(prev&&options.some(o=>o.key===prev)) sel.value=prev;
+      if(_callGameManualWinner&&options.some(o=>o.key===_callGameManualWinner)) sel.value=_callGameManualWinner;
       else if(options.length) sel.value=options[0].key;
     }
+  }
+  function renderCallGameModal(){
+    if(!currentGame) return;
+    const isTeamHF=isHandFootGame(currentGame)&&currentGame.handFoot?.format==='teams'&&Array.isArray(currentGame.handFoot?.sides)&&currentGame.handFoot.sides.length>=2;
+    const sideMembersOf=(side)=>Array.isArray(side)?side.slice():(Array.isArray(side?.members)?side.members.slice():[]);
     const modeWrap=document.getElementById('call-game-mode-wrap');
     const booksWrap=document.getElementById('call-game-books-wrap');
     const isHF=isHandFootGame(currentGame);
@@ -18438,9 +18487,13 @@ ${isDealer
         if(typeof _callBooksActiveIdx!=='number'||_callBooksActiveIdx>=sides.length) _callBooksActiveIdx=0;
         const rowsHtml=sides.map((members,idx)=>{
           const label=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
+          const savedVal=_callBooksValues[idx]??'';
           return `<div class="bp-call-books-row">
-            <label class="bp-call-books-label" for="call-books-input-${idx}">${escapeHtml(label)} · Basic</label>
-            <input id="call-books-input-${idx}" type="text" inputmode="none" autocomplete="off" placeholder="0" class="bp-sub-input bp-call-books-input${idx===_callBooksActiveIdx?' is-active':''}" data-side-idx="${idx}" onfocus="selectCallBooksInput(${idx})" onclick="selectCallBooksInput(${idx})" oninput="sanitizeCallBooksInput(this)">
+            <div class="bp-call-books-meta">
+              <label class="bp-call-books-label" for="call-books-input-${idx}">${escapeHtml(label)} · Basic</label>
+              <div id="call-books-projected-${idx}" class="bp-call-books-projected"></div>
+            </div>
+            <input id="call-books-input-${idx}" type="text" inputmode="none" autocomplete="off" placeholder="0" value="${escapeHtml(savedVal)}" class="bp-sub-input bp-call-books-input${idx===_callBooksActiveIdx?' is-active':''}" data-side-idx="${idx}" onfocus="selectCallBooksInput(${idx})" onclick="selectCallBooksInput(${idx})" oninput="sanitizeCallBooksInput(this)">
           </div>`;
         }).join('');
         const padKeys=[['7','7'],['8','8'],['9','9'],['4','4'],['5','5'],['6','6'],['1','1'],['2','2'],['3','3'],['0','0'],['00','00'],['Delete','backspace']];
@@ -18452,6 +18505,7 @@ ${isDealer
         booksWrap.classList.add('hidden');
       }
     }
+    refreshCallGameWinnerOptions();
     const err=document.getElementById('call-game-error');
     if(err){ err.textContent=''; err.classList.add('hidden'); }
   }
@@ -18466,6 +18520,9 @@ ${isDealer
     if(!el) return;
     const clean=String(el.value||'').replace(/[^0-9]/g,'').slice(0,6);
     if(el.value!==clean) el.value=clean;
+    const idx=parseInt(el.dataset.sideIdx,10);
+    if(Number.isFinite(idx)) _callBooksValues[idx]=clean;
+    refreshCallGameWinnerOptions();
   }
   function callBooksPadKey(key){
     const input=document.getElementById(`call-books-input-${_callBooksActiveIdx}`);
@@ -18478,7 +18535,9 @@ ${isDealer
       cur=(cur+key).slice(0,6);
     }
     input.value=cur;
+    _callBooksValues[_callBooksActiveIdx]=cur;
     selectCallBooksInput(_callBooksActiveIdx);
+    refreshCallGameWinnerOptions();
   }
   function confirmCallGame(){
     if(!currentGame) return;
@@ -18493,7 +18552,6 @@ ${isDealer
         const pts=parseInt(raw,10)||0;
         members.forEach(m=>{
           roundScores[m]=pts;
-          currentGame.totals[m]=(Number(currentGame.totals[m])||0)+pts;
         });
       });
       if(!Array.isArray(currentGame.rounds)) currentGame.rounds=[];
@@ -18503,6 +18561,7 @@ ${isDealer
         conceded:true,
         booksOnly:true
       });
+      recomputeGameTotals(currentGame);
     }
     const selVal=document.getElementById('call-game-winner-select')?.value||'';
     let winners=[];
@@ -20055,7 +20114,7 @@ ${isDealer
         <div class="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-1" style="color:var(--muted);">Live standings</div>
         <h2 class="font-display text-3xl">${currentGame.name}</h2>
       </div>
-      <div class="chip font-mono-num">Round ${currentGame.currentRound}</div>
+      <div class="chip font-mono-num">${isMatchOver(currentGame)?'Final':`Round ${currentGame.currentRound}`}</div>
     </div>
     <div class="flex items-end justify-center gap-3 mb-5" style="min-height:240px;">`;
     pOrder.forEach(i=>{
@@ -23639,6 +23698,7 @@ ${isDealer
     }
     const hadEnd=Number(match.endScore)>0;
     if(!hadEnd && (match.name==='Beat the Heat'||match.game==='Beat the Heat')) match.endScore=66;
+    if(!hadEnd && (match.name==='Flip 7 Vengeance'||match.game==='Flip 7 Vengeance')) match.endScore=200;
     return {hadMax,hadEnd};
   }
 
@@ -23876,9 +23936,18 @@ ${isDealer
     else if(result.standing?.winnersChanged) toast('Standings updated');
   }
 
+  function usesPastScoreCorrection(game){
+    return !!(game && !isBidTrickGame(game) && !isHandFootGame(game) && game.name!=='Rook');
+  }
+
+  function syncNumpadSelectedNote(player, val){
+    const note=document.getElementById('slice2-score-note');
+    if(note && player) note.textContent=`Selected · ${player} · ${val===''||val==null?'blank':val}`;
+  }
+
   function commitPastScoreFromInput(){
     if(!activeInputContext||activeInputContext.roundIndex==='current'||!currentGame) return true;
-    if(!BPGScorebook.playedScoreMustBeNonNegative(currentGame)) return true;
+    if(!usesPastScoreCorrection(currentGame)) return true;
     const el=document.getElementById(activeInputId);
     if(!el) return true;
     const player=activeInputContext.player;
@@ -23893,7 +23962,8 @@ ${isDealer
     const meta=prepareMatchForCorrection(currentGame);
     const result=BPGScorebook.commitRoundCorrection(currentGame,{
       roundIndex,
-      scores:{[player]:el.value}
+      scores:{[player]:el.value},
+      allowNegative:!BPGScorebook.playedScoreMustBeNonNegative(currentGame)
     });
     restoreCorrectionMeta(currentGame, meta, result);
     if(!result.ok){
@@ -23973,7 +24043,7 @@ ${isDealer
       const el=document.getElementById(activeInputId); if(!el)return;
       let v=parseInt(el.value); if(isNaN(v))v=0;
         if(activeInputContext.roundIndex!=='current'){
-          if(currentGame&&BPGScorebook.playedScoreMustBeNonNegative(currentGame)) return commitPastScoreFromInput();
+          if(currentGame&&usesPastScoreCorrection(currentGame)) return commitPastScoreFromInput();
           const round=currentGame?.rounds[activeInputContext.roundIndex];
           if(round){
             round.scores[activeInputContext.player]=v;
@@ -24010,7 +24080,7 @@ ${isDealer
       if(!switchingCurrentScoreInput) flushPendingSave();
       activeInputContext={player,roundIndex};
       activeInputId=isCurrentRound?`score-input-${player}`:`score-past-${roundIndex}-${player}`;
-      const pastScore=!isCurrentRound && currentGame && BPGScorebook.playedScoreMustBeNonNegative(currentGame);
+      const pastScore=!isCurrentRound && currentGame && usesPastScoreCorrection(currentGame);
       numpadOriginalValue=pastScore?null:null;
       numpadEntryAcknowledged=false;
       document.querySelectorAll('.score-cell-active').forEach(e=>e.classList.remove('score-cell-active'));
@@ -24019,6 +24089,7 @@ ${isDealer
         el.classList.add('score-cell-active');
         document.getElementById('numpad-label').textContent = isCurrentRound ? `Scoring ${player}` : `Editing ${player} · R${+roundIndex+1}`;
         if(pastScore) numpadOriginalValue=el.value;
+        syncNumpadSelectedNote(player, el.value);
       }
       const cancel=document.getElementById('numpad-cancel');
       if(cancel) cancel.classList.toggle('hidden', !pastScore);
@@ -24038,12 +24109,13 @@ ${isDealer
       if(!activeInputId)return;
       gnPerfAction('numpad press', v);
       const el=document.getElementById(activeInputId); if(!el)return;
-      const pastScore=activeInputContext?.roundIndex!=='current' && currentGame && BPGScorebook.playedScoreMustBeNonNegative(currentGame);
+      const pastScore=activeInputContext?.roundIndex!=='current' && currentGame && usesPastScoreCorrection(currentGame);
       if(pastScore){
         const next=BPGScorebook.applyScoreEntryKey({value:el.value,acknowledged:!!numpadEntryAcknowledged}, v);
         el.value=next.value;
         numpadEntryAcknowledged=next.acknowledged;
         setNumpadError('');
+        syncNumpadSelectedNote(activeInputContext.player, el.value);
         return;
       }
       let c=el.value;
@@ -24051,6 +24123,7 @@ ${isDealer
       if(v==='backspace')el.value=c.slice(0,-1);
       else if(v==='-')el.value=c.startsWith('-')?c.substring(1):'-'+c;
         else{ if(c==='0'&&v!=='0')el.value=v; else if(c.length<5)el.value+=v; }
+        syncNumpadSelectedNote(activeInputContext?.player, el.value);
         if(activeInputContext?.roundIndex==='current'){
           saveActiveInputToModel();
           if(isBidTrickGame(currentGame)){

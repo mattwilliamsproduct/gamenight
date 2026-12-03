@@ -612,3 +612,49 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
   await expect(card).toContainText('Mike for Nora');
   await expect(card.locator('.s2-night-finish-team')).toHaveCount(2);
 });
+
+test('Canasta Call game Books-only updates projected winner live, preserves manual override, and recomputes totals', async ({ page }) => {
+  await startTeamCanasta(page, ['Nora', 'Theo', 'Priya', 'Sam']);
+  await page.evaluate(() => {
+    currentGame.rounds = [
+      { round: 1, scores: { Nora: 1000, Theo: 1000, Priya: 800, Sam: 800 } }
+    ];
+    currentGame.currentRound = 2;
+    recomputeGameTotals(currentGame);
+    renderScoreboard();
+  });
+
+  await page.locator('#actions-btn').click();
+  await page.locator('#actions-call-game-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeVisible();
+  await expect(page.locator('#call-game-winner-select')).toHaveValue('team:0');
+
+  // Switch to Books only (Basic) and give Team 1 500 points (800 + 500 = 1,300 > 1,000).
+  await page.locator('#call-mode-books').click();
+  await page.locator('#call-books-input-1').click();
+  await page.locator('#call-game-books-wrap .bp-call-books-key', { hasText: /^5$/ }).click();
+  await page.locator('#call-game-books-wrap .bp-call-books-key', { hasText: /^00$/ }).click();
+
+  await expect(page.locator('#call-books-projected-1')).toContainText('800 + 500 = 1,300');
+  await expect(page.locator('#call-game-winner-select')).toHaveValue('team:1');
+
+  // Explicitly override winner back to Team 0, then type another digit — override must stick.
+  await page.locator('#call-game-winner-select').selectOption('team:0');
+  await page.locator('#call-game-books-wrap .bp-call-books-key', { hasText: /^Delete$/ }).click();
+  await page.locator('#call-game-books-wrap .bp-call-books-key', { hasText: /^5$/ }).click();
+  await expect(page.locator('#call-game-winner-select')).toHaveValue('team:0');
+
+  // Confirm Call game: saved totals include Books points AND saved winners honor manual selection.
+  await page.locator('#call-game-confirm-btn').click();
+  await expect(page.locator('#call-game-modal')).toBeHidden();
+  const saved = await page.evaluate(() => ({
+    match: history[0],
+    liveTotals: currentGame.totals
+  }));
+  expect(saved.match.conceded).toBe(true);
+  expect(saved.match.concededMode).toBe('books-only');
+  expect(saved.match.winners).toEqual(['Nora', 'Theo']);
+  expect(saved.match.totals.Nora).toBe(1000);
+  expect(saved.match.totals.Priya).toBe(1305);
+  expect(saved.liveTotals.Priya).toBe(1305);
+});

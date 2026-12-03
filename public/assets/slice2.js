@@ -219,6 +219,10 @@
 
   function boardLine(game) {
     const bits = [boardTitle(game)];
+    if (typeof isMatchOver === 'function' && isMatchOver(game)) {
+      bits.push('Final');
+      return bits.join(' · ');
+    }
     const maxR = getMaxRoundsForGame(game);
     const round = shownRound(game, maxR);
     if (isEight18Game(game)) {
