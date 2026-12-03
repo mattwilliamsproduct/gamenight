@@ -595,6 +595,9 @@
     if (token === '00') {
       return { value, acknowledged, replaced: false, dirty, rejected: false };
     }
+    if (!acknowledged && token === '-' && !dirty) {
+      return { value: '-', acknowledged: deferAck ? false : true, replaced: value !== '', dirty: true };
+    }
     if (!acknowledged && digit && !dirty) {
       const replaced = String(value).trim() === '-' ? '-' + token : token;
       const blocked = trickLimitRejection(replaced, source);
