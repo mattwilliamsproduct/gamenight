@@ -22,7 +22,7 @@ const FACES = [
   'rook.webp'
 ];
 
-test('the shelf shows seven games and includes Rook', () => {
+test('the shelf shows the six active games and hides Rook', () => {
   const visible = Games.visibleGames('');
   const ids = visible.map((game) => game.id);
   assert.deepEqual(ids, [
@@ -31,10 +31,9 @@ test('the shelf shows seven games and includes Rook', () => {
     'Wizard',
     'Flip 7 Vengeance',
     'Beat the Heat',
-    'Hand and Foot',
-    'Rook'
+    'Hand and Foot'
   ]);
-  assert.equal(Games.gameById('Rook').hidden, false);
+  assert.equal(Games.gameById('Rook').hidden, true);
   assert.equal(Games.displayName('Hand and Foot'), 'Canasta');
 });
 

@@ -14,7 +14,7 @@
     { id: 'Flip 7 Vengeance', title: 'Flip 7', unit: 'pts', winLow: false, art: 'flip7' },
     { id: 'Beat the Heat', title: 'Beat the Heat', unit: 'heat', winLow: true, art: 'heat' },
     { id: 'Hand and Foot', title: 'Canasta', unit: 'pts', winLow: false, art: 'canasta' },
-    { id: 'Rook', title: 'Rook', unit: 'pts', winLow: false, art: 'rook', hidden: false }
+    { id: 'Rook', title: 'Rook', unit: 'pts', winLow: false, art: 'rook', hidden: true }
   ];
 
   // Single-match exact-bid rate needs this many classified bids. Career Wizard

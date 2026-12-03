@@ -75,9 +75,9 @@ test('records copy uses singular nouns for a count of one', () => {
   assert.equal(Records.formatPlural(2, 'straight last-place finish', 'straight last-place finishes'), '2 straight last-place finishes');
 });
 
-test('Rook stays on the championship ledger', () => {
+test('Rook stays hidden on the championship ledger when no Rook history exists', () => {
   const ids = Records.visibleRecordGames().map((game) => game.id);
-  assert.ok(ids.includes('Rook'));
+  assert.ok(!ids.includes('Rook'));
   assert.ok(ids.includes('Five Crowns'));
   assert.ok(ids.includes('Beat the Heat'));
   assert.ok(ids.includes('Hand and Foot'));
@@ -115,7 +115,7 @@ test('Rook history appears on Records', () => {
     rounds: [{round: 1, scores: {Ann: 110, Bo: 90}}]
   };
   assert.ok(Records.visibleRecordGames([rook]).some((game) => game.id === 'Rook'));
-  assert.ok(Records.visibleRecordGames([{...rook, completed: false}]).some((game) => game.id === 'Rook'));
+  assert.ok(!Records.visibleRecordGames([{...rook, completed: false}]).some((game) => game.id === 'Rook'));
   const html = paintHtml([rook], 'overview');
   assert.match(html, />Rook</);
 });

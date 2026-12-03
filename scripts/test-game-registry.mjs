@@ -15,24 +15,25 @@ test('each shelf game has a card-back thumbnail helper', () => {
   assert.equal(Games.thumbnailSrc('Unknown Game'), '');
 });
 
-test('Rook is on the picker with Canasta', () => {
+test('Canasta is on the picker and Rook is hidden by default', () => {
   const visible = Games.visibleGames('');
   const ids = visible.map((game) => game.id);
   assert.ok(ids.includes('Hand and Foot'));
   assert.equal(Games.displayName('Hand and Foot'), 'Canasta');
   assert.equal(Games.winLow('Hand and Foot'), false);
-  assert.ok(ids.includes('Rook'));
-  assert.equal(Games.gameById('Rook').hidden, false);
+  assert.ok(!ids.includes('Rook'));
+  assert.equal(Games.gameById('Rook').hidden, true);
   assert.equal(Games.displayName('Rook'), 'Rook');
 });
 
-test('a demo query does not hide Rook', () => {
-  assert.equal(Games.isHiddenGameVisible(Games.gameById('Rook'), '?demo'), true);
+test('Rook stays hidden unless explicitly revealed', () => {
+  assert.equal(Games.isHiddenGameVisible(Games.gameById('Rook'), '?demo'), false);
+  Games.revealHiddenGames('rook');
   assert.equal(Games.isHiddenGameVisible(Games.gameById('Rook'), '?games=rook'), true);
-  assert.equal(Games.isHiddenGameVisible(Games.gameById('Rook'), '?demo&games=rook'), true);
   const ids = Games.visibleGames('?demo&games=rook').map((game) => game.id);
   assert.ok(ids.includes('Rook'));
   assert.ok(ids.includes('Hand and Foot'));
+  Games.revealHiddenGames('');
 });
 
 test('Start follows each game player range and leaves Wizard uncapped', () => {
