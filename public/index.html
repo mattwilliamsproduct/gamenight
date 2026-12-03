@@ -18389,10 +18389,13 @@ ${isDealer
     const baseOptions=isTeamHF
       ? currentGame.handFoot.sides.map((side,idx)=>{
           const members=sideMembersOf(side);
+          const fullLabel=handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & ');
+          const initials=members.map(m=>String(m||'').trim().charAt(0).toUpperCase()).filter(Boolean).join('');
           return {
             key:`team:${idx}`,
             members,
-            label:handFootApi()?.sideLabel?handFootApi().sideLabel(members):members.join(' & '),
+            label:fullLabel,
+            shortLabel:members.length>=3&&initials?initials:fullLabel,
             score:Number(currentGame.totals?.[members[0]]??0)
           };
         }).sort((a,b)=>b.score-a.score)
@@ -18400,6 +18403,7 @@ ${isDealer
           key:`player:${p}`,
           members:[p],
           label:p,
+          shortLabel:p,
           score:Number(currentGame.totals?.[p]??0)
         }));
     const options=baseOptions.slice();
@@ -18408,7 +18412,7 @@ ${isDealer
       const tiedLeaders=baseOptions.filter(o=>o.score===bestScore);
       if(tiedLeaders.length>=2){
         const tiedMembers=[...new Set(tiedLeaders.flatMap(o=>o.members))];
-        const tiedLabel=tiedLeaders.map(o=>o.label).join(' & ');
+        const tiedLabel=tiedLeaders.map(o=>o.shortLabel||o.label).join(' & ');
         options.unshift({
           key:`tie:${tiedMembers.join('|')}`,
           members:tiedMembers,
