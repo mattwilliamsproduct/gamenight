@@ -3232,10 +3232,10 @@ html.porch-ledger.slice2-tv .s2-home-start .s2-game-name {
   html.porch-ledger.slice2-tv body.active-match-view #scorecard-capture .scorecard-player-identity > .scoreboard-rank-badge {
     position: static;
     flex: 0 0 auto;
-    min-width: 24px !important;
-    font-size: 11px !important;
-    line-height: 1.1 !important;
-    padding: 2px 5px !important;
+    min-width: 26px !important;
+    font-size: 13px !important;
+    line-height: 1.05 !important;
+    padding: 1px 4px !important;
   }
 
   html.porch-ledger.slice2-tv :is(#scorecard-capture, .s2-home-standings) .wheel-badge {
@@ -7437,7 +7437,7 @@ html.porch-ledger.slice2-tv #scorecard-capture.is-match-complete tr.leader-row .
     display: inline !important;
     margin-top: 0 !important;
     margin-left: 0.5rem !important;
-    font-size: 0.8rem !important;
+    font-size: 1rem !important;
     font-weight: 700 !important;
     color: var(--bp-muted, #5c6662) !important;
   }
