@@ -295,7 +295,7 @@
 
   function enterLabel(game) {
     const round = game.currentRound;
-    if (isMatchOver(game)) return 'Match complete';
+    if (isMatchOver(game)) return 'See results';
     if (isBidTrickGame(game)) {
       const bidding = getBidTrickPhase(game) === 'bidding';
       if (phoneScoreboard()) return bidding ? 'Enter bids' : 'Enter tricks';
@@ -1021,7 +1021,7 @@
       const label = enterLabel(currentGame);
       enter.textContent = label;
       enter.setAttribute('aria-label', label);
-      enter.disabled = !!isMatchOver(currentGame);
+      enter.disabled = false;
     }
     const eligible = eligibleLifePreserverPlayers();
     const lpAction = document.getElementById('actions-life-preserver-btn');
@@ -1662,7 +1662,11 @@
 
   function enterRound() {
     const { currentGame } = state();
-    if (!currentGame || isMatchOver(currentGame)) return;
+    if (!currentGame) return;
+    if (isMatchOver(currentGame)) {
+      if (typeof commitEndGame === 'function') commitEndGame();
+      return;
+    }
     if (currentGame.name === 'Rook') {
       document.querySelector('#rook-round-panel .btn-primary')?.click();
       return;
