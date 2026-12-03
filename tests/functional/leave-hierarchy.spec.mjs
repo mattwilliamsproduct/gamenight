@@ -164,7 +164,9 @@ test('See results and Run it back use the final seating order and keep the saved
   const reorder = page.locator('#reorder-players-modal');
   await reorder.getByRole('button', {name: 'Move up'}).last().click();
   await reorder.getByRole('button', {name: /Apply|Save/}).click();
-  await page.getByRole('button', {name: 'See results'}).click();
+  await expect(page.locator('#slice2-enter-btn')).toHaveText('See results');
+  await expect(page.locator('#slice2-enter-btn')).toBeEnabled();
+  await page.locator('#slice2-enter-btn').click();
   await expect(page.locator('#victory-modal')).toBeVisible();
   await page.getByRole('button', {name: 'Run it back', exact: true}).click();
   await expect(page.locator('#slice2-board-line')).toContainText('Round 1 of 11');
@@ -207,7 +209,7 @@ test('Canasta Run it back keeps the same sides and clears the new scores', async
     goActiveMatch();
     return {roster: currentGame.originalRoster, teams: currentGame.handFoot};
   });
-  await page.getByRole('button', {name: 'See results', exact: true}).click();
+  await page.locator('#game-over-section').getByRole('button', {name: 'See results', exact: true}).click();
   await page.getByRole('button', {name: 'Run it back', exact: true}).click();
   const rematch = await page.evaluate(() => ({
     name: currentGame.name, roster: currentGame.originalRoster, teams: currentGame.handFoot,
