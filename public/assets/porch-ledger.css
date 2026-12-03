@@ -6856,6 +6856,24 @@ html.porch-ledger.slice2-tv :is(#sub-in-modal, #call-game-modal, #delete-night-c
 
 /* Remove brief "Saved on this device" flash pill between header and scoreboard on tablet/desktop active game view */
 @media (min-width: 761px) {
+  /* Keep Game instructions pinned in top-right of Start a new match so deck cards stay large on iPad & TV */
+  html.porch-ledger.slice2-tv .s2-home-start .s2-panel-head {
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  html.porch-ledger.slice2-tv .s2-home-start .s2-panel-head > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  html.porch-ledger.slice2-tv .s2-home-start .s2-rules-picker {
+    flex: 0 0 auto !important;
+    align-self: flex-start !important;
+  }
+
   html.porch-ledger.slice2-tv body.active-match-view #save-indicator:not(.is-blocked):not(.bpg-try-demo-save) {
     display: none !important;
   }

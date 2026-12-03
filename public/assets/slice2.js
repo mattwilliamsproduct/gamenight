@@ -615,7 +615,7 @@
             <div>
               <h2>Start a new match</h2>
               <p class="s2-sub">${live
-                ? 'You’ll be asked to save the active match before starting another.'
+                ? 'Save the active match before starting another.'
                 : (seated ? `Choose a game for tonight's ${seated} seated ${seated === 1 ? 'player' : 'players'}` : 'Add players, pick a game, then tap start')}</p>
             </div>
             <label class="s2-rules-picker">
