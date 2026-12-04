@@ -3225,17 +3225,28 @@ html.porch-ledger.slice2-tv .s2-home-start .s2-game-name {
 @media (max-width: 760px) {
   html.porch-ledger.slice2-tv body.active-match-view #scorecard-capture .scorecard-player-identity {
     position: relative;
-    gap: 5px;
   }
 
-  /* Keep the place badge inline beside avatars/names at phone widths so it never overlaps text. */
+  /* Use the avatar’s old seat-number corner for place at phone widths on single-seat games. */
   html.porch-ledger.slice2-tv body.active-match-view #scorecard-capture .scorecard-player-identity > .scoreboard-rank-badge {
-    position: static;
-    flex: 0 0 auto;
+    position: absolute;
+    z-index: 1;
+    left: -2px;
+    bottom: -3px;
     min-width: 26px !important;
     font-size: 13px !important;
     line-height: 1.05 !important;
     padding: 1px 4px !important;
+  }
+
+  /* On Canasta team rows at phone widths, keep the place badge inline so it never overlaps team names. */
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture .scorecard-player-identity {
+    gap: 5px;
+  }
+
+  html.porch-ledger.slice2-tv body.active-match-view #game-screen[data-game="Hand and Foot"] #scorecard-capture .scorecard-player-identity > .scoreboard-rank-badge {
+    position: static;
+    flex: 0 0 auto;
   }
 
   html.porch-ledger.slice2-tv :is(#scorecard-capture, .s2-home-standings) .wheel-badge {

@@ -589,13 +589,12 @@ test('score entry pending minus then digit keeps the sign when dirty', () => {
   assert.equal(next.value, '-5');
 });
 
-test('pressing minus on an unacknowledged prefilled score starts a fresh negative entry', () => {
-  let next = Scorebook.applyScoreEntryKey({ value: '90', acknowledged: false }, '-');
-  assert.equal(next.value, '-');
-  assert.equal(next.acknowledged, true);
-  next = Scorebook.applyScoreEntryKey({ value: next.value, acknowledged: next.acknowledged }, '1');
-  assert.equal(next.value, '-1');
+test('pressing minus toggles sign on a prefilled score and after typing digits', () => {
+  let neg = Scorebook.applyScoreEntryKey({ value: '15', acknowledged: false }, '-');
+  assert.equal(neg.value, '-15');
+  let next = Scorebook.applyScoreEntryKey({ value: '90', acknowledged: false }, '1');
   next = Scorebook.applyScoreEntryKey({ value: next.value, acknowledged: next.acknowledged }, '0');
+  next = Scorebook.applyScoreEntryKey({ value: next.value, acknowledged: next.acknowledged }, '-');
   assert.equal(next.value, '-10');
 });
 

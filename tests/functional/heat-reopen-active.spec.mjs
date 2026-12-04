@@ -280,9 +280,9 @@ test('Flip 7 past-round edit routes through commitRoundCorrection with negatives
   // Negative score edit (-10) is also accepted through commitRoundCorrection.
   await page.locator('#score-past-0-Matt').click();
   await page.evaluate(() => {
-    numpadPress('-');
     numpadPress('1');
     numpadPress('0');
+    numpadPress('-');
     closeNumpad();
   });
   const afterNegative = await page.evaluate(() => ({

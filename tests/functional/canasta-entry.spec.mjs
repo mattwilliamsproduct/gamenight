@@ -616,13 +616,16 @@ test('6-player Canasta supports per-player Got the 22 toggles (+100 each) and ex
 test('Canasta Call game Books-only updates projected winner live, preserves manual override, and recomputes totals', async ({ page }) => {
   await freshTable(page);
   await startHandFoot(page, {names: ['Nora', 'Theo', 'Priya', 'Sam']});
-  await page.evaluate(() => {
-    currentGame.rounds = [
-      { round: 1, scores: { Nora: 1000, Theo: 1000, Priya: 800, Sam: 800 } }
-    ];
+  const teams = await page.evaluate(() => {
+    const sides = (currentGame.handFoot?.sides || []).map((s) => (Array.isArray(s) ? s.slice() : (s.members || []).slice()));
+    const scores = {};
+    (sides[0] || []).forEach((m) => { scores[m] = 1000; });
+    (sides[1] || []).forEach((m) => { scores[m] = 800; });
+    currentGame.rounds = [{ round: 1, scores }];
     currentGame.currentRound = 2;
     recomputeGameTotals(currentGame);
     renderScoreboard();
+    return sides;
   });
 
   await page.locator('#actions-btn').click();
@@ -653,9 +656,7 @@ test('Canasta Call game Books-only updates projected winner live, preserves manu
   }));
   expect(saved.match.conceded).toBe(true);
   expect(saved.match.concededMode).toBe('books-only');
-  expect(saved.match.winners).toEqual(['Nora', 'Theo']);
-  expect(saved.match.totals.Nora).toBe(1000);
-  expect(saved.match.totals.Theo).toBe(1000);
-  expect(saved.match.totals.Priya).toBe(1305);
-  expect(saved.match.totals.Sam).toBe(1305);
+  expect(saved.match.winners).toEqual(teams[0]);
+  teams[0].forEach((m) => expect(saved.match.totals[m]).toBe(1000));
+  teams[1].forEach((m) => expect(saved.match.totals[m]).toBe(1305));
 });
