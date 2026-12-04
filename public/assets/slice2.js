@@ -545,17 +545,113 @@
     const seated = live ? getActivePlayers(live).length : table.players.length;
     const bench = table.allPlayers.filter((player) => !table.players.includes(player));
     addPicks = new Set([...addPicks].filter(player => bench.includes(player)));
+    const activeBannerRuleChip = (game) => {
+      if (!game) return '';
+      if (typeof isMatchOver === 'function' && isMatchOver(game)) {
+        return `<span class="s2-active-rule is-final">Match complete</span>`;
+      }
+      let label = '';
+      if (game.name === 'Hand and Foot') {
+        const meld = typeof handFootMeldForRound === 'function'
+          ? handFootMeldForRound(game.currentRound || 1)
+          : (window.BPGHandFoot?.meldForRound?.(game.currentRound || 1) ?? null);
+        if (meld != null) label = `Meld ${meld}`;
+      } else if (game.name === 'Five Crowns') {
+        const wilds = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        const wild = wilds[(game.currentRound || 1) - 1];
+        if (wild) label = `${wild}s wild`;
+      } else if (game.name === 'Wizard' || isEight18Game(game)) {
+        const tricks = typeof getRoundTrickCount === 'function' ? getRoundTrickCount(game) : null;
+        if (tricks != null) label = `${tricks} trick${tricks === 1 ? '' : 's'}`;
+      } else if (game.name === 'Flip 7 Vengeance') {
+        const end = typeof getEndScoreForGame === 'function' ? getEndScoreForGame(game) : 200;
+        label = `To ${end || 200}`;
+      } else if (game.name === 'Beat the Heat') {
+        const end = typeof getEndScoreForGame === 'function' ? getEndScoreForGame(game) : 66;
+        label = `To ${end || 66}`;
+      }
+      return label ? `<span class="s2-active-rule">${escapeHtml(label)}</span>` : '';
+    };
+
+    const activeBannerMatchup = (game) => {
+      if (!game) return '';
+      const active = getActivePlayers(game);
+      const isTeamHF = isHandFootGame(game) && game.handFoot?.format === 'teams' && Array.isArray(game.handFoot?.sides) && game.handFoot.sides.length === 2;
+      if (isTeamHF) {
+        const sides = game.handFoot.sides.map((side) => {
+          const members = Array.isArray(side) ? side.slice() : (Array.isArray(side?.members) ? side.members.slice() : []);
+          const initials = members.map((m) => String(m || '').trim().charAt(0).toUpperCase()).filter(Boolean).join('');
+          const shortName = members.length >= 3 && initials ? `Team ${initials}` : members.join(' & ');
+          const score = Number(game.totals?.[side?.key] ?? game.totals?.[members[0]] ?? 0);
+          const avatars = members.map((m) => getStreakAvatarHtml(m, 'avatar-img s2-active-mini-avatar')).join('');
+          return { members, shortName, score, avatars };
+        });
+        const [a, b] = sides;
+        const aLead = a.score > b.score;
+        const bLead = b.score > a.score;
+        return `<div class="s2-active-matchup s2-active-matchup--teams" aria-label="Team score">
+          <span class="s2-active-side${aLead ? ' is-leading' : ''}">
+            <span class="s2-active-avatars">${a.avatars}</span>
+            <span class="s2-active-side-name">${escapeHtml(a.shortName)}</span>
+            <strong class="s2-active-side-score">${a.score.toLocaleString()}</strong>
+          </span>
+          <span class="s2-active-vs">vs</span>
+          <span class="s2-active-side${bLead ? ' is-leading' : ''}">
+            <strong class="s2-active-side-score">${b.score.toLocaleString()}</strong>
+            <span class="s2-active-side-name">${escapeHtml(b.shortName)}</span>
+            <span class="s2-active-avatars">${b.avatars}</span>
+          </span>
+        </div>`;
+      }
+      if (!active.length) return '';
+      const cfg = configs?.[game.name] || {};
+      const winLow = !!cfg.winLow;
+      const scoredRounds = (game.rounds || []).filter((r) => r && !r.hailMaryBonus).length;
+      if (scoredRounds === 0) {
+        return `<div class="s2-active-matchup"><span class="s2-active-lead-note">${active.length} players · Ready for Round 1</span></div>`;
+      }
+      const sorted = active.slice().sort((p1, p2) => {
+        const s1 = Number(game.totals?.[p1] ?? 0);
+        const s2 = Number(game.totals?.[p2] ?? 0);
+        return winLow ? (s1 - s2) : (s2 - s1);
+      });
+      const topScore = Number(game.totals?.[sorted[0]] ?? 0);
+      const leaders = sorted.filter((p) => Number(game.totals?.[p] ?? 0) === topScore);
+      if (leaders.length >= 2) {
+        const avatars = leaders.slice(0, 3).map((p) => getStreakAvatarHtml(p, 'avatar-img s2-active-mini-avatar')).join('');
+        return `<div class="s2-active-matchup">
+          <span class="s2-active-avatars">${avatars}</span>
+          <span class="s2-active-lead-text"><strong>Tied for 1st</strong> · ${topScore.toLocaleString()}</span>
+        </div>`;
+      }
+      const leader = leaders[0];
+      const second = sorted[1];
+      const gap = second != null ? Math.abs(topScore - Number(game.totals?.[second] ?? 0)) : 0;
+      const gapHtml = gap > 0 ? `<span class="s2-active-gap">${winLow ? `${gap.toLocaleString()} ahead` : `+${gap.toLocaleString()}`}</span>` : '';
+      return `<div class="s2-active-matchup">
+        <span class="s2-active-trophy" aria-hidden="true">🏆</span>
+        ${getStreakAvatarHtml(leader, 'avatar-img s2-active-mini-avatar')}
+        <span class="s2-active-lead-text"><strong>${escapeHtml(leader)}</strong> · ${topScore.toLocaleString()}</span>
+        ${gapHtml}
+      </div>`;
+    };
+
     const banner = table.currentGame ? (() => {
       const game = table.currentGame;
       const maxR = getMaxRoundsForGame(game);
-      const title = maxR && maxR < 900
-        ? `Resume ${displayGameName(game.name)} · Round ${game.currentRound} of ${maxR} · ${getActivePlayers(game).length} players`
-        : `Resume ${displayGameName(game.name)} · Round ${game.currentRound} · ${getActivePlayers(game).length} players`;
+      const over = typeof isMatchOver === 'function' && isMatchOver(game);
+      const roundLabel = over
+        ? 'Final'
+        : (maxR && maxR < 900 ? `Round ${game.currentRound} of ${maxR}` : `Round ${game.currentRound}`);
+      const title = `${displayGameName(game.name)} · ${roundLabel}`;
       return `<section class="s2-banner s2-active-banner">
         <div class="s2-active-copy">
-          <div class="s2-kicker">Active match</div>
+          <span class="s2-live-dot" aria-hidden="true"></span>
           <h2>${escapeHtml(title)}</h2>
-          <p class="s2-sub">${escapeHtml(matchSubtitle(game))}</p>
+          ${activeBannerRuleChip(game)}
+        </div>
+        <div class="s2-active-center">
+          ${activeBannerMatchup(game)}
         </div>
         <div class="s2-banner-actions">
           <button type="button" class="s2-btn s2-btn-primary" data-s2-action="resume">Resume</button>
