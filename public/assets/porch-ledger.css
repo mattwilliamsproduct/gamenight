@@ -7547,9 +7547,10 @@ html.porch-ledger.slice2-tv body.home-view .s2-active-banner .s2-active-rule.is-
 }
 
 html.porch-ledger.slice2-tv body.home-view .s2-active-banner .s2-active-center {
-  flex: 1 1 auto;
+  margin-left: auto;
+  flex: 0 1 auto;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   min-width: 0;
 }
 
