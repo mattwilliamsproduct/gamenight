@@ -1022,9 +1022,32 @@
     return {counted, winSum, rows, players, rule: CAREER_WIN_RULE};
   }
 
+  const _careerTallyCache = new WeakMap();
   function playerCareerStats(history, options) {
-    const tally = careerWinTally(history, options);
-    const player = options && options.player;
+    const opts = options || {};
+    let tally = null;
+    if (Array.isArray(history)) {
+      const sb = opts.scorebook;
+      const legacyFlag = sb && typeof sb.legacyReviewAppliedNow === 'function' ? (sb.legacyReviewAppliedNow() ? 1 : 0) : 0;
+      const scope = opts.gameScope || '';
+      const key = `${history.length}|${history[0] && history[0].id || ''}|${history[history.length - 1] && history[history.length - 1].id || ''}|${scope}|${legacyFlag}`;
+      let bucket = _careerTallyCache.get(history);
+      if (!bucket) {
+        bucket = new Map();
+        _careerTallyCache.set(history, bucket);
+      }
+      const hit = bucket.get(key);
+      if (hit && hit.recordedPlayers === opts.recordedPlayers) {
+        tally = hit.tally;
+      } else {
+        tally = careerWinTally(history, opts);
+        if (bucket.size > 16) bucket.clear();
+        bucket.set(key, { recordedPlayers: opts.recordedPlayers, tally });
+      }
+    } else {
+      tally = careerWinTally(history, opts);
+    }
+    const player = opts.player;
     if (player) {
       const row = tally.players[player] || {name: player, wins: 0, games: 0};
       return {name: row.name, wins: row.wins, games: row.games, tally};

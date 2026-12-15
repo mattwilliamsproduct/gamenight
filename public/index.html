@@ -609,7 +609,7 @@
       font-size: 0.82rem;
       font-weight: 700;
       color: var(--ink-2);
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
       border: 1px solid transparent;
       background: transparent;
       cursor: pointer;
@@ -650,7 +650,7 @@
       border: 1px solid var(--hairline);
       font-weight: 700;
       border-radius: 12px;
-      transition: all 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       cursor: pointer;
     }
     .btn-ghost:hover { border-color: var(--muted); background: var(--surface-2); }
@@ -660,7 +660,7 @@
       color: #fff;
       font-weight: 800;
       border-radius: 14px;
-      transition: all 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 10px 22px -8px rgba(4,120,87,0.5);
       cursor: pointer;
     }
@@ -738,7 +738,7 @@
       background: var(--surface-2);
       color: var(--ink-2);
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .rook-setup-btn:hover { background: var(--bg-2); }
     .rook-setup-btn.rook-opt-active {
@@ -756,7 +756,7 @@
       border: 2px solid var(--hairline);
       background: var(--surface-2);
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
       font-weight: 800;
       font-size: 0.8rem;
     }
@@ -863,7 +863,7 @@
       justify-content: space-between;
       align-items: center;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
       box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.55);
     }
     .roster-row-lineup:hover { background: var(--emerald-lift); transform: translateY(-1px); }
@@ -877,7 +877,7 @@
       justify-content: space-between;
       align-items: center;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
       position: relative;
       overflow: hidden;
     }
@@ -928,7 +928,7 @@
       background: var(--bg-2);
       border: 1.5px solid transparent;
       border-radius: 10px;
-      transition: all 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       font-variant-numeric: tabular-nums;
       font-family: 'Score Sign', 'Londrina Solid', 'Bree Serif', Georgia, serif;
       color: var(--ink);
@@ -1134,7 +1134,7 @@
       background: var(--surface);
       border: 2px solid var(--hairline);
       border-radius: 14px;
-      transition: all 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       font-variant-numeric: tabular-nums;
       font-size: clamp(1.45rem, 3.6vw, 2.55rem) !important;
       font-weight: 800;
@@ -2980,9 +2980,7 @@
     /* ════════ DEALER DICE ROLL ════════ */
     #dealer-roll-modal {
       position: fixed; inset: 0; z-index: 145;
-      background: rgba(0,0,0,0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(0,0,0,0.82);
       display: flex; align-items: center; justify-content: center;
       padding: 1rem;
     }
@@ -11734,6 +11732,7 @@ button.dealer-name-indicator .dealer-player-label {
     _historyRevision++;
     _hallOfFameCache = null;
     _allTimeRecordsCache = null;
+    if(typeof _profileSummaryCache!=='undefined' && _profileSummaryCache) _profileSummaryCache.clear();
     _matchHallOfFameSnap = null;
     _matchAllTimeRecordsSnap = null;
     _matchH2HSnap = null;
@@ -12459,7 +12458,7 @@ button.dealer-name-indicator .dealer-player-label {
       if(_lastPersistedState[key] === json) return;
       try {
         const existing = localStorage.getItem(gnKey(key));
-        if (existing === json || (existing != null && jsonValuesEqual(existing, json))) {
+        if (existing === json) {
           _lastPersistedState[key] = json;
           if (key === 'gn_history') _lastPersistedHistoryRev = _historyRevision;
           return;
@@ -14754,15 +14753,24 @@ button.dealer-name-indicator .dealer-player-label {
     return stamp(a)-stamp(b);
   }
 
+  let _profileSummaryCache = new Map();
   function getProfileSummary(name, gameScope){
     const scope=gameScope===undefined?profileGameScope():gameScope;
+    const avatarFlag=isUploadedPlayerPhoto(playerProfiles[name]?.avatar)?1:0;
+    const histLen=Array.isArray(history)?history.length:0;
+    const firstId=histLen?history[0]?.id:'';
+    const lastId=histLen?history[histLen-1]?.id:'';
+    const legacyFlag=window.BPGScorebook&&typeof BPGScorebook.legacyReviewAppliedNow==='function'?(BPGScorebook.legacyReviewAppliedNow()?1:0):0;
+    const cacheKey=`${_historyRevision}|${histLen}|${firstId}|${lastId}|${legacyFlag}|${scope||''}|${name}|${avatarFlag}`;
+    const cached=_profileSummaryCache.get(cacheKey);
+    if(cached) return cached;
     const career=window.BPGRecords&&typeof BPGRecords.playerCareerStats==='function'
       ? BPGRecords.playerCareerStats(history,{scorebook:BPGScorebook,player:name,gameScope:scope,recordedPlayers:getDisplayPlayers})
       : null;
     const summary={
       name,games:career?career.games:0,wins:career?career.wins:0,lasts:0,winRate:0,recent:null,currentStreak:'New',
       favoriteGame:null,bestGame:null,gameStats:{},specialTotals:{whammy:0,nolie:0,cami:0},
-      needsAvatar:!isUploadedPlayerPhoto(playerProfiles[name]?.avatar),recentRank:null,avgRank:null,lastGameId:0,
+      needsAvatar:!avatarFlag,recentRank:null,avgRank:null,lastGameId:0,
       gameScope:scope||''
     };
     const sat=(h)=>playerSatCareerMatch(h, name, scope);
@@ -14787,11 +14795,13 @@ button.dealer-name-indicator .dealer-player-label {
       summary.recent={game:h.game,date:h.date,score:h.totals[name],won};
       summary.lastGameId=h.id||summary.lastGameId;
     });
+    let rankSum=0, rankCount=0;
     scoreMatches.forEach(h=>{
-      if((h.retired||[]).includes(name)) return;
       const cfg=configs[h.game];
       const sorted=sortPlayersByTotal(getRecordedPlayers(h), h.totals, cfg);
       const rank=matchPlaces(h, sorted)[name]||0;
+      if(rank){ rankSum+=rank; rankCount++; }
+      if((h.retired||[]).includes(name)) return;
       const s=ensureGameStats(h.game);
       s.posSum += rank||0;
       s.scoreGames++;
@@ -14818,13 +14828,8 @@ button.dealer-name-indicator .dealer-player-label {
       }
       summary.currentStreak=`${recentType}${count}`;
     }
-    if(scoreMatches.length){
-      const ranks=scoreMatches.map(h=>{
-        const cfg=configs[h.game];
-        const sorted=sortPlayersByTotal(getRecordedPlayers(h), h.totals, cfg);
-        return matchPlaces(h, sorted)[name]||0;
-      }).filter(Boolean);
-      summary.avgRank=ranks.length?ranks.reduce((sum,n)=>sum+n,0)/ranks.length:null;
+    if(rankCount){
+      summary.avgRank=rankSum/rankCount;
     }
     const special=getSpecialRoundStatsForPlayer(name, scope);
     summary.specialTotals={
@@ -14832,6 +14837,8 @@ button.dealer-name-indicator .dealer-player-label {
       nolie:special.nolie.total,
       cami:special.cami.total
     };
+    if(_profileSummaryCache.size>256) _profileSummaryCache.clear();
+    _profileSummaryCache.set(cacheKey, summary);
     return summary;
   }
 
@@ -14912,6 +14919,7 @@ button.dealer-name-indicator .dealer-player-label {
       c.innerHTML=`<div class="profile-empty-state">No passports match those filters.</div>`;
       return;
     }
+    const frag=document.createDocumentFragment();
     summaries.forEach(s=>{
       const p=s.name;
       const d=document.createElement('div');
@@ -14941,8 +14949,9 @@ button.dealer-name-indicator .dealer-player-label {
         <button type="button" class="s2-btn profile-details-btn" aria-label="Details for ${escapeHtml(p)}" aria-controls="profile-detail-view">Details</button>`;
       d.querySelector('.profile-avatar-quick-btn')?.addEventListener('click', event=>openAvatarPickerForProfile(p,event));
       d.querySelector('.profile-details-btn').addEventListener('click', event=>openProfileDetail(p, event.currentTarget));
-      c.appendChild(d);
+      frag.appendChild(d);
     });
+    c.appendChild(frag);
   }
 
   function passportCareerSummaryHtml(s){

@@ -84,6 +84,24 @@ async function cachedAvatarFirst(event) {
   return response;
 }
 
+async function staleWhileRevalidate(event) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(event.request);
+  const networkPromise = fetch(event.request).then(response => {
+    if(response?.ok && response.type === 'basic') {
+      cache.put(event.request, response.clone()).catch(() => {});
+    }
+    return response;
+  }).catch(() => null);
+  if(cached) {
+    if(typeof event.waitUntil === 'function') event.waitUntil(networkPromise);
+    return cached;
+  }
+  const fresh = await networkPromise;
+  if(fresh) return fresh;
+  return fetch(event.request);
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
@@ -92,5 +110,9 @@ self.addEventListener('fetch', event => {
     event.respondWith(cachedAvatarFirst(event));
     return;
   }
-  event.respondWith(networkFirst(request, request.mode === 'navigate' ? './index.html' : null));
+  if(request.mode === 'navigate') {
+    event.respondWith(networkFirst(request, './index.html'));
+    return;
+  }
+  event.respondWith(staleWhileRevalidate(event));
 });
