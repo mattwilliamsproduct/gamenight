@@ -1793,16 +1793,26 @@
     </section>`;
   }
 
+  const NIGHTS_PAGE_SIZE = 25;
   function nightsHtml(history, helpers, ctx, recentOnly, compact) {
-    const groups = groupNightsByEvening(history);
+    const sorted = sortNights(history);
+    const limit = Number.isFinite(Number(ctx.nightsLimit)) && Number(ctx.nightsLimit) > 0
+      ? Number(ctx.nightsLimit)
+      : NIGHTS_PAGE_SIZE;
+    const shown = sorted.slice(0, limit);
+    const remaining = Math.max(0, sorted.length - shown.length);
+    const groups = groupNightsByEvening(shown);
     const body = groups.map((group) => `<section class="s2-night-day">
       <h3>${ctx.escapeHtml(group.label)}</h3>
       ${nightsListHtml(group.matches, helpers, ctx, compact)}
     </section>`).join('');
+    const moreBtn = remaining > 0
+      ? `<div class="s2-nights-more-wrap"><button type="button" class="s2-btn s2-nights-more-btn" data-s2-action="nights-more">Show ${Math.min(NIGHTS_PAGE_SIZE, remaining)} more (${remaining} left)</button></div>`
+      : '';
     return `<div class="s2-records-pane s2-nights-col" data-pane="nights">
       <section class="s2-panel">
         <div class="s2-panel-head"><h2>Past nights</h2></div>
-        <div class="s2-night-list">${body || '<p class="s2-sub">No nights saved yet.</p>'}</div>
+        <div class="s2-night-list">${body || '<p class="s2-sub">No nights saved yet.</p>'}${moreBtn}</div>
       </section>
     </div>`;
   }

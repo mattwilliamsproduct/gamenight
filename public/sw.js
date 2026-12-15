@@ -26,7 +26,7 @@ const APP_SHELL = [
   './bp-icon-192.png',
   './bp-icon-512.png',
   './bp-apple-touch-icon.png',
-  './assets/logo/back-porch-wordmark.png'
+  './assets/logo/back-porch-wordmark.webp'
 ];
 
 self.addEventListener('install', event => {
@@ -84,9 +84,9 @@ async function cachedAvatarFirst(event) {
   return response;
 }
 
-async function staleWhileRevalidate(event) {
+async function staleWhileRevalidate(event, fallback) {
   const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(event.request);
+  const cached = await cache.match(event.request) || (fallback ? await cache.match(fallback) : null);
   const networkPromise = fetch(event.request).then(response => {
     if(response?.ok && response.type === 'basic') {
       cache.put(event.request, response.clone()).catch(() => {});
@@ -110,9 +110,5 @@ self.addEventListener('fetch', event => {
     event.respondWith(cachedAvatarFirst(event));
     return;
   }
-  if(request.mode === 'navigate') {
-    event.respondWith(networkFirst(request, './index.html'));
-    return;
-  }
-  event.respondWith(staleWhileRevalidate(event));
+  event.respondWith(staleWhileRevalidate(event, request.mode === 'navigate' ? './index.html' : null));
 });

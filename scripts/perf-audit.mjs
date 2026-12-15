@@ -109,9 +109,22 @@ function measureAppShellAssets() {
     'public/assets/avatar-photo.js',
     'public/assets/slice2.js',
     'public/demo/try-demo.js',
-    'public/assets/logo/back-porch-wordmark.png',
+    'public/assets/logo/back-porch-wordmark.webp',
     'public/assets/porch-felt.webp'
   ];
+  const pickerFiles = [
+    'public/assets/cards/five-crowns-picker.webp',
+    'public/assets/cards/wizard-picker.webp',
+    'public/assets/cards/canasta.webp',
+    'public/assets/cards/flip7-picker.webp',
+    'public/assets/cards/beat-the-heat-picker.webp',
+    'public/assets/cards/818.webp'
+  ];
+  let pickerKB = 0;
+  for (const rel of pickerFiles) {
+    const abs = path.join(ROOT, rel);
+    if (fs.existsSync(abs)) pickerKB += fs.statSync(abs).size / 1024;
+  }
   let totalRaw = 0;
   let totalGz = 0;
   const rows = [];
@@ -126,7 +139,7 @@ function measureAppShellAssets() {
   }
   const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
   const transitionAllCount = (html.match(/transition\s*:[^;]*\ball\b/gi) || []).length;
-  return { totalRawKB: +(totalRaw / 1024).toFixed(1), totalGzKB: +(totalGz / 1024).toFixed(1), transitionAllCount, files: rows };
+  return { totalRawKB: +(totalRaw / 1024).toFixed(1), totalGzKB: +(totalGz / 1024).toFixed(1), pickerCardsKB: +pickerKB.toFixed(1), transitionAllCount, files: rows };
 }
 
 function runNodeMicroBench(dataset) {
@@ -319,7 +332,7 @@ async function main() {
   fs.writeFileSync(path.join(OUT_DIR, saveAs), JSON.stringify(report, null, 2));
 
   console.log(`\n=== BACK PORCH PERF AUDIT (${saveAs}) ===`);
-  console.log(`App shell total: ${assets.totalRawKB} KB raw / ${assets.totalGzKB} KB gz | transition:all count: ${assets.transitionAllCount}`);
+  console.log(`App shell total: ${assets.totalRawKB} KB raw / ${assets.totalGzKB} KB gz | Home 6 picker cards: ${assets.pickerCardsKB} KB | transition:all count: ${assets.transitionAllCount}`);
   console.log(`45-night history payload: ${micro.historyPayloadKB} KB | 2x JSON.parse per write: ${micro.doubleJsonParsePerWriteMs} ms | 14-player career scan: ${micro.careerStats14PlayersMs} ms`);
   if (browser) {
     console.log('Cold load:', browser.coldLoad);

@@ -7689,3 +7689,13 @@ html.porch-ledger.slice2-tv body.home-view .s2-active-banner .s2-active-gap {
 html.porch-ledger :is(button, a, select, input, summary, [role="button"], .score-entry-key, .numpad-btn, .score-cell-input) {
   touch-action: manipulation;
 }
+
+.s2-nights-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+
+.s2-nights-more-btn {
+  min-width: 220px;
+}

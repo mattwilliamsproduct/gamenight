@@ -48,6 +48,7 @@
   let recordsGameFilter = '';
   let recordsPlayerFilter = '';
   let recordsPairFilter = '';
+  let recordsNightsLimit = 25;
   const expandedNights = new Set();
   let wired = false;
   let seatPointer = null;
@@ -328,7 +329,7 @@
 
   function boardBarMarkup() {
     return `<div class="s2-board-identity">
-        <img class="s2-board-mark" src="./assets/logo/back-porch-wordmark.png" alt="Back Porch Games" width="320" height="113">
+        <picture><source srcset="./assets/logo/back-porch-wordmark.webp" type="image/webp"><img class="s2-board-mark" src="./assets/logo/back-porch-wordmark.png" alt="Back Porch Games" width="320" height="113" decoding="async"></picture>
         <span class="s2-board-rule" aria-hidden="true"></span>
         <button type="button" class="s2-btn s2-table-btn" id="slice2-table-btn" data-s2-action="table">Home</button>
         <div class="s2-board-copy">
@@ -684,7 +685,7 @@
       const on = game.id === selected;
       return `<button type="button" class="s2-game${on ? ' is-selected' : ''}" data-s2-action="pick-game" data-s2-game="${escapeHtml(game.id)}" aria-pressed="${on}" aria-label="${escapeHtml(cardAriaLabel(game, seated, on))}">
         <span class="s2-card-frame" data-card-art="${escapeHtml(game.art)}">
-          <img class="s2-card-photo" src="${PICKER_FACES[game.art] || ''}" alt="" draggable="false">
+          <img class="s2-card-photo" src="${PICKER_FACES[game.art] || ''}" alt="" width="500" height="700" decoding="async" draggable="false">
           ${on ? '<span class="s2-card-check" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 6.8"/></svg></span>' : ''}
         </span>
         <span class="s2-game-name">${escapeHtml(game.title)}</span>
@@ -1174,6 +1175,7 @@
         gameFilter: recordsGameFilter,
         playerFilter: recordsPlayerFilter,
         pairFilter: recordsPairFilter,
+        nightsLimit: recordsNightsLimit,
         expandedNights
       });
     }
@@ -1894,6 +1896,9 @@
       const id = String(target.dataset.s2Id || '');
       if (id) expandedNights.add(id);
       paintRecords();
+    } else if (action === 'nights-more') {
+      recordsNightsLimit += 25;
+      paintRecords();
     } else if (action === 'open-profile') {
       const name = target.dataset.s2Player || '';
       if (name && typeof openProfileDetail === 'function') {
@@ -1964,9 +1969,11 @@
       note.textContent = selection.canAddMore ? '' : selection.note;
     } else if (action === 'filter-game') {
       recordsGameFilter = target.value || '';
+      recordsNightsLimit = 25;
       paintRecords();
     } else if (action === 'filter-player') {
       recordsPlayerFilter = target.value || '';
+      recordsNightsLimit = 25;
       paintRecords();
     } else if (action === 'filter-pair') {
       recordsPairFilter = target.value || '';
