@@ -125,7 +125,7 @@ A round is `{ round, scores, bids?, actuals?, comeback?, joinBonus?, hailMaryBon
 
 - Scoring formulas, place, and “is this a hand?” are pure functions with unit tests.
 - Life Preserver eligibility, caps, and hold updates are pure functions in `life-preserver-logic.js`. The page may only paint and call them.
-- Backup merge is pure in `backup.js`.
+- Backup merge is pure in `backup.js`. Version 2 file backups optionally include `historyReview.decisions` keyed by the saved game ID. Restore fills missing decisions only for games in the file. Local decisions win. Older files leave the decision store alone. The local recovery copy saves the exact previous store for interrupted restores. Porch Cloud payloads are unchanged.
 - `index.html` owns DOM, modals, and when to save. It does not grow a second copy of a formula that already has a function.
 - Render paints. It does not decide a new rule. If a render must refresh holds, that refresh is one call whose result the badge reuses.
 

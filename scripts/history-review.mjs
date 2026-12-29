@@ -21,6 +21,7 @@ if (arg === '--demo') {
   printReport('demo book', buildDemoBook(QA_SCENARIOS).history);
 } else if (arg) {
   const book = JSON.parse(readFileSync(arg, 'utf8'));
+  Scorebook.setHistoryReview(book.historyReview?.decisions);
   printReport(arg, book.history || book);
 } else {
   const fixture = JSON.parse(readFileSync(new URL('../tests/fixtures/main-format-backup.json', import.meta.url), 'utf8'));
