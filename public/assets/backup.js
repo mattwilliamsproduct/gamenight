@@ -54,10 +54,29 @@
     };
   }
 
+  // File backups carry only decisions belonging to games in the file.
+  function reviewDecisions(history, store) {
+    const rows = store?.decisions;
+    if (!rows || typeof rows !== 'object' || Array.isArray(rows)) return {};
+    const decisions = Object.create(null);
+    for (const match of history || []) {
+      const id = match?.id;
+      if (typeof id !== 'string' && typeof id !== 'number') continue;
+      if (!Object.prototype.hasOwnProperty.call(rows, id)) continue;
+      const row = rows[id];
+      const decision = typeof row === 'string' ? row : row?.decision;
+      if (decision !== 'counted' && decision !== 'not_counted') continue;
+      decisions[id] = typeof row?.reviewedAt === 'string' && Number.isFinite(Date.parse(row.reviewedAt))
+        ? {decision, reviewedAt: row.reviewedAt} : decision;
+    }
+    return {...decisions};
+  }
+
   function buildBackup(state) {
     const history = Array.isArray(state?.history) ? state.history : [];
     return {
       version: 2,
+      ...(state?.historyReview ? {historyReview: {decisions: reviewDecisions(history, state.historyReview)}} : {}),
       exportedAt: new Date().toISOString(),
       gameCounts: gameCounts(history),
       allPlayers: Array.isArray(state?.allPlayers) ? state.allPlayers : [],
@@ -206,6 +225,10 @@
 
   function restoreChangeLines(current, incoming) {
     const { next, added } = mergeBackup(current, incoming);
+    const local = current?.historyReview?.decisions || {};
+    const imported = reviewDecisions(incoming?.history, incoming?.historyReview);
+    next.historyReview = {decisions: {...imported, ...local}};
+    added.reviews = Object.keys(imported).filter(id => !Object.prototype.hasOwnProperty.call(local, id)).length;
     const lines = [];
     const players = listAdded(current?.allPlayers, incoming?.allPlayers);
     lines.push(players.length

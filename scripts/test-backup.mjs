@@ -599,3 +599,23 @@ test('mergeCloud reconciles same-ID history rows for paused->finished, corrected
   assert.equal(reopenedPaused.next.history[0].outcome, 'paused', 'intentional reopen newer than finishedAt must be preserved');
   assert.equal(reopenedPaused.next.history[0].reopenedAt, 35000);
 });
+
+test('file review decisions round-trip, respect local choices and ignore unrelated IDs', () => {
+  const history = [{id: 1}, {id: 'two'}, {id: 3}];
+  const counted = {decision: 'counted', reviewedAt: '2026-11-12T00:00:00.000Z'};
+  const state = {history, historyReview: {decisions: {
+    1: counted, two: 'not_counted', 3: 'bogus', missing: 'counted'
+  }}};
+  const file = Backup.parseBackup(JSON.stringify(Backup.buildBackup(state)));
+  assert.deepEqual(file.historyReview, {decisions: {1: counted, two: 'not_counted'}});
+  file.historyReview.decisions.missing = 'counted';
+  file.historyReview.decisions[3] = {decision: 'other'};
+  const local = {history: [{id: 'missing'}, {id: 1}], historyReview: {decisions: {two: 'counted'}}};
+  const {next} = Backup.restoreChangeLines(local, file);
+  assert.deepEqual(next.historyReview.decisions, {1: counted, two: 'counted'});
+  assert.equal(Backup.restoreChangeLines(next, file).added.games, 0);
+  for (const historyReview of [undefined, null, {decisions: ['counted']}]) {
+    assert.deepEqual(Backup.restoreChangeLines(local, {history, historyReview}).next.historyReview, local.historyReview);
+  }
+  assert.equal(Object.hasOwn(Backup.buildBackup({history}), 'historyReview'), false);
+});
